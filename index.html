@@ -8,7 +8,6 @@
     
     <style>
         :root {
-            /* Тема по умолчанию: Космос */
             --bg: #0f172a;
             --header-bg: #1e293b;
             --card-bg: #1e293b;
@@ -23,7 +22,6 @@
             --btn-secondary-hover: #475569;
         }
 
-        /* Темы */
         [data-theme="neon"] {
             --bg: #000000; --header-bg: #111111; --card-bg: #111111; --input-bg: #000000;
             --text: #f1f5f9; --text-muted: #888888;
@@ -67,7 +65,6 @@
             transition: background 0.3s, color 0.3s;
         }
 
-        /* --- Шапка --- */
         .header {
             width: 100%;
             max-width: 1200px;
@@ -87,7 +84,6 @@
         .header h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
         .header h1 span { color: var(--accent); }
 
-        /* --- Выбор темы --- */
         .theme-picker {
             display: flex; gap: 8px; flex-wrap: wrap;
             background: var(--input-bg); padding: 5px;
@@ -102,7 +98,6 @@
         .theme-btn:hover { background: rgba(128,128,128,0.2); }
         .theme-btn.active { background: var(--accent); color: #fff; }
 
-        /* --- Основной контейнер --- */
         .container {
             display: flex; gap: 30px; max-width: 1200px; width: 100%;
             background: var(--card-bg); padding: 30px; border-radius: 24px;
@@ -113,7 +108,6 @@
         .control-group { display: flex; flex-direction: column; gap: 8px; }
         label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
         
-        /* --- Инпуты --- */
         input[type="text"], input[type="number"] {
             width: 100%; padding: 12px; background: var(--input-bg);
             border: 1px solid var(--border); border-radius: 10px;
@@ -121,7 +115,6 @@
         }
         input[type="text"]:focus, input[type="number"]:focus { border-color: var(--accent); }
         
-        /* --- Фикс Color Picker --- */
         input[type="color"] {
             -webkit-appearance: none;
             -moz-appearance: none;
@@ -142,7 +135,6 @@
         .row { display: flex; gap: 15px; }
         .row > * { flex: 1; }
 
-        /* --- Визуальный выбор стилей --- */
         .style-picker { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; }
         .style-option { width: 70px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
         .style-box {
@@ -157,14 +149,38 @@
         .style-label { font-size: 0.7rem; color: var(--text-muted); text-align: center; line-height: 1.1; }
         .style-option.active .style-label { color: var(--accent); font-weight: bold; }
         
-        /* --- Превью --- */
+        /* --- Превью (ИСПРАВЛЕНО) --- */
         .preview-area {
             flex: 1; min-width: 320px;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             background: var(--preview-bg); border-radius: 16px; padding: 20px;
             border: 2px dashed var(--border); transition: background 0.3s;
+            /* Ограничиваем ширину превью, чтобы оно не вылезало */
+            max-width: 100%;
+            overflow: hidden;
         }
-        #qr-preview { margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 12px; }
+        
+        /* Контейнер QR-кода */
+        #qr-preview { 
+            margin-bottom: 20px; 
+            background: #fff; 
+            padding: 15px; 
+            border-radius: 12px;
+            /* Самое главное: заставляем контейнер сжиматься */
+            max-width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        /* Фикс для canvas и svg внутри превью */
+        #qr-preview canvas, 
+        #qr-preview svg {
+            max-width: 100% !important;
+            height: auto !important;
+            display: block;
+        }
         
         .download-buttons { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
         .btn {
@@ -186,7 +202,6 @@
         }
         .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
 
-        /* --- Логотип --- */
         .logo-upload { position: relative; overflow: hidden; display: inline-block; width: 100%; }
         .logo-upload input[type="file"] { position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
         .logo-btn { 
@@ -208,7 +223,6 @@
         }
         .logo-clear:hover { background: #dc2626; }
 
-        /* --- Размер --- */
         .size-container { display: flex; align-items: center; gap: 15px; }
         input[type="range"] {
             flex: 1; -webkit-appearance: none; height: 8px;
@@ -220,16 +234,18 @@
         }
         input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
         
-        /* Компактное поле размера */
         .size-container input[type="number"] {
             width: 80px; padding: 10px; text-align: center;
         }
 
+        @media (max-width: 768px) {
+            .container { padding: 15px; gap: 15px; }
+            .header { padding: 15px; }
+        }
     </style>
 </head>
 <body>
 
-<!-- Шапка -->
 <div class="header">
     <h1>🎨 QR Code <span>Studio</span></h1>
     <div class="theme-picker" id="theme-picker">
@@ -266,7 +282,6 @@
             </div>
         </div>
 
-        <!-- Форма точек -->
         <div class="control-group">
             <label>Форма точек</label>
             <div class="style-picker" id="dot-style-picker">
@@ -293,7 +308,6 @@
             </div>
         </div>
 
-        <!-- Форма уголков -->
         <div class="control-group">
             <label>Форма уголков</label>
             <div class="style-picker" id="corner-style-picker">
@@ -312,7 +326,6 @@
             </div>
         </div>
 
-        <!-- Логотип -->
         <div class="control-group">
             <label>Логотип по центру</label>
             <div class="logo-upload">
@@ -325,7 +338,6 @@
             </div>
         </div>
         
-        <!-- Размер -->
         <div class="control-group">
              <label>Размер (px)</label>
              <div class="size-container">
@@ -391,7 +403,6 @@
         });
     }
 
-    // Синхронизация ползунка и числа
     sizeRange.addEventListener('input', (e) => {
         sizeInput.value = e.target.value;
         updateQR();
