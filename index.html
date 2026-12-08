@@ -3,53 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Описание страницы">
-    <meta name="keywords" content="ключевые, слова">
-    <meta name="author" content="Автор">
-    
-    <title>НОВОЕЕЕЕЕЕЕЕЕЕЕЕ Название страницы</title>
-    
-    <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    
-    <!-- Стили -->
-    <link rel="stylesheet" href="css/style.css">
-    
-    <!-- Шрифты (опционально) -->
-    <!-- <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet"> -->
+    <title>Кликер с темами</title>
+    <style>
+        /* Базовые стили и переменные для тем */
+        :root {
+            --bg-color: #f0f2f5;
+            --text-color: #333;
+            --btn-bg: #ffffff;
+            --btn-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --btn-active: #e0e0e0;
+            --accent: #007bff;
+        }
+
+        /* Темная тема */
+        [data-theme="dark"] {
+            --bg-color: #1a1a2e;
+            --text-color: #e0e0e0;
+            --btn-bg: #16213e;
+            --btn-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            --btn-active: #0f3460;
+            --accent: #e94560;
+        }
+
+        /* Неоновая тема */
+        [data-theme="neon"] {
+            --bg-color: #0d0d0d;
+            --text-color: #00ff41;
+            --btn-bg: #1a1a1a;
+            --btn-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
+            --btn-active: #003300;
+            --accent: #00ff41;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Переключатель тем */
+        .theme-switcher {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .theme-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--accent);
+            background: transparent;
+            color: var(--text-color);
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .theme-btn:hover {
+            background: var(--accent);
+            color: var(--bg-color);
+        }
+
+        /* Контейнер кликера */
+        .clicker-container {
+            text-align: center;
+            background: var(--btn-bg);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: var(--btn-shadow);
+            transition: all 0.3s;
+        }
+
+        .score {
+            font-size: 4rem;
+            font-weight: bold;
+            margin: 20px 0;
+            color: var(--accent);
+        }
+
+        /* Кнопка кликера */
+        .click-btn {
+            font-size: 2rem;
+            padding: 20px 40px;
+            border: none;
+            border-radius: 50%;
+            width: 150px;
+            height: 150px;
+            cursor: pointer;
+            background: var(--btn-bg);
+            color: var(--text-color);
+            box-shadow: var(--btn-shadow);
+            transition: transform 0.1s, background 0.2s;
+            user-select: none;
+        }
+
+        .click-btn:active {
+            transform: scale(0.95);
+            background: var(--btn-active);
+        }
+
+        /* Анимация всплывающей цифры */
+        .float-text {
+            position: absolute;
+            pointer-events: none;
+            font-weight: bold;
+            color: var(--accent);
+            animation: floatUp 0.8s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+    </style>
 </head>
 <body>
-    <!-- шапка сайта -->
-    <header class="header">
-        <div class="container">
-            <nav class="nav">
-                <a href="#" class="logo">Логотип, а логотипа нэт</a>
-                <ul class="nav__list">
-                    <li class="nav__item"><a href="#" class="nav__link">Главная</a></li>
-                    <li class="nav__item"><a href="#" class="nav__link">О нас</a></li>
-                    <li class="nav__item"><a href="#" class="nav__link">Услуги</a></li>
-                    <li class="nav__item"><a href="#" class="nav__link">Контакты</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <!-- Переключатель тем -->
+    <div class="theme-switcher">
+        <button class="theme-btn" onclick="setTheme('light')">Светлая</button>
+        <button class="theme-btn" onclick="setTheme('dark')">Тёмная</button>
+        <button class="theme-btn" onclick="setTheme('neon')">Неон</button>
+    </div>
 
-    <!-- основной контент -->
-    <main class="main">
-        <div class="container">
-            <h1>Заголовок страницы</h1>
-            <p>Основной контент страницы.</p>
-        </div>
-    </main>
+    <!-- Основной контейнер -->
+    <div class="clicker-container">
+        <h1>Кликер</h1>
+        <div class="score" id="score">0</div>
+        <button class="click-btn" id="clickBtn">Клик!</button>
+    </div>
 
-    <!-- Подвал сайта -->
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2026 Название сайта. Все права защищены.</p>
-        </div>
-    </footer>
+    <script>
+        let score = 0;
+        const scoreDisplay = document.getElementById('score');
+        const clickBtn = document.getElementById('clickBtn');
 
-    <!-- Скрипты -->
-    <script src="js/script.js"></script>
+        // Логика кликера
+        clickBtn.addEventListener('click', (e) => {
+            score++;
+            scoreDisplay.textContent = score;
+
+            // Эффект всплывающей цифры "+1"
+            const floatText = document.createElement('div');
+            floatText.classList.add('float-text');
+            floatText.textContent = '+1';
+            floatText.style.left = e.clientX + 'px';
+            floatText.style.top = e.clientY + 'px';
+            document.body.appendChild(floatText);
+            
+            // Удаляем элемент после анимации
+            setTimeout(() => floatText.remove(), 800);
+        });
+
+        // Логика смены тем
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            // Сохраняем выбор в localStorage (опционально)
+            localStorage.setItem('theme', theme);
+        }
+
+        // Загрузка сохраненной темы при открытии
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        setTheme(savedTheme);
+    </script>
 </body>
 </html>
