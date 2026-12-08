@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QR Code Studio</title>
-    <!-- Фавикон из корня репозитория -->
     <link rel="icon" type="image/x-icon" href="/logo.ico">
     
     <style>
@@ -23,10 +22,58 @@
             color: var(--text);
             min-height: 100vh;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
             padding: 20px;
+            transition: background 0.3s, color 0.3s;
         }
+
+        /* --- Шапка --- */
+        .header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 15px 30px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            flex-wrap: wrap;
+            gap: 15px;
+            border: 1px solid var(--border);
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header h1 span {
+            color: var(--accent);
+        }
+
+        /* --- Выбор темы в шапке --- */
+        .theme-picker {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: rgba(0,0,0,0.2);
+            padding: 5px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .theme-btn {
+            padding: 8px 14px; border-radius: 8px; border: none;
+            background: transparent; color: var(--text); font-size: 0.85rem; cursor: pointer;
+            transition: 0.2s; font-weight: 600;
+        }
+        .theme-btn:hover { background: rgba(255,255,255,0.1); }
+        .theme-btn.active { background: var(--accent); color: white; }
+
+        /* --- Основной контейнер --- */
         .container {
             display: flex;
             gap: 30px;
@@ -37,6 +84,7 @@
             border-radius: 24px;
             box-shadow: 0 20px 50px rgba(0,0,0,0.3);
             flex-wrap: wrap;
+            border: 1px solid var(--border);
         }
         .controls { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 20px; }
         .control-group { display: flex; flex-direction: column; gap: 8px; }
@@ -58,24 +106,32 @@
         .row { display: flex; gap: 15px; }
         .row > * { flex: 1; }
 
-        /* Визуальный выбор стилей */
+        /* --- Визуальный выбор стилей --- */
         .style-picker { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; }
         .style-option {
+            width: 70px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .style-box {
             width: 60px; height: 60px;
             background: #0f172a;
             border: 2px solid var(--border);
             border-radius: 12px;
-            cursor: pointer;
             display: flex; align-items: center; justify-content: center;
             transition: all 0.2s;
-            position: relative;
             overflow: hidden;
         }
-        .style-option:hover { border-color: var(--accent); transform: translateY(-2px); }
-        .style-option.active { border-color: var(--accent); background: rgba(59,130,246,0.2); }
-        .style-option svg { width: 40px; height: 40px; }
+        .style-option:hover .style-box { border-color: var(--accent); transform: translateY(-2px); }
+        .style-option.active .style-box { border-color: var(--accent); background: rgba(59,130,246,0.2); }
+        .style-box svg { width: 40px; height: 40px; }
+        .style-label { font-size: 0.7rem; color: #94a3b8; text-align: center; line-height: 1.1; }
+        .style-option.active .style-label { color: var(--accent); font-weight: bold; }
         
-        /* Превью */
+        /* --- Превью --- */
         .preview-area {
             flex: 1; min-width: 320px;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -95,30 +151,70 @@
         .btn-primary:hover { background: var(--accent-hover); }
         .btn-secondary { background: #334155; color: white; }
         .btn-secondary:hover { background: #475569; }
-        .btn-reset { background: transparent; border: 1px solid var(--border); color: #94a3b8; padding: 6px 10px; font-size: 0.8rem; flex: none; }
+        .btn-reset { background: transparent; border: 1px solid var(--border); color: #94a3b8; padding: 6px 10px; font-size: 0.8rem; flex: none; cursor: pointer; border-radius: 8px;}
         .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
 
-        /* Логотип */
+        /* --- Логотип --- */
         .logo-upload { position: relative; overflow: hidden; display: inline-block; width: 100%; }
         .logo-upload input[type="file"] { position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-        .logo-btn { padding: 12px; background: #334155; border-radius: 10px; text-align: center; border: 1px dashed #475569; color: #94a3b8; cursor: pointer; }
+        .logo-btn { padding: 12px; background: #334155; border-radius: 10px; text-align: center; border: 1px dashed #475569; color: #94a3b8; cursor: pointer; font-weight: 600;}
         .logo-btn:hover { border-color: var(--accent); color: var(--accent); }
-        .logo-preview { margin-top: 5px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 0.8rem; }
-        .logo-preview img { height: 100%; border-radius: 4px; }
-        .logo-clear { color: #ef4444; cursor: pointer; font-size: 0.8rem; text-decoration: underline; }
-
-        /* Темы */
-        .theme-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 5px; }
-        .theme-btn {
-            padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border);
-            background: transparent; color: var(--text); font-size: 0.8rem; cursor: pointer;
+        .logo-preview { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 10px; }
+        .logo-preview img { height: 40px; border-radius: 6px; object-fit: contain; }
+        .logo-clear { 
+            background: #ef4444; color: white; border: none; padding: 8px 12px; 
+            border-radius: 8px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 5px;
             transition: 0.2s;
         }
-        .theme-btn:hover { border-color: var(--accent); }
-        .theme-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+        .logo-clear:hover { background: #dc2626; }
+
+        /* --- Размер --- */
+        .size-container { display: flex; align-items: center; gap: 15px; }
+        input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 8px;
+            background: var(--border);
+            border-radius: 5px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px; height: 20px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+        input[type="number"] {
+            width: 80px;
+            padding: 10px;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            text-align: center;
+            font-size: 1rem;
+        }
+        input[type="number"]:focus { border-color: var(--accent); outline: none; }
+
     </style>
 </head>
 <body>
+
+<!-- Шапка -->
+<div class="header">
+    <h1>🎨 QR Code <span>Studio</span></h1>
+    <div class="theme-picker" id="theme-picker">
+        <button class="theme-btn active" data-theme="default">Космос</button>
+        <button class="theme-btn" data-theme="neon">Неон</button>
+        <button class="theme-btn" data-theme="sunset">Закат</button>
+        <button class="theme-btn" data-theme="ocean">Океан</button>
+        <button class="theme-btn" data-theme="forest">Лес</button>
+        <button class="theme-btn" data-theme="mono">Моно</button>
+    </div>
+</div>
 
 <div class="container">
     <div class="controls">
@@ -144,42 +240,53 @@
             </div>
         </div>
 
+        <!-- Форма точек -->
         <div class="control-group">
             <label>Форма точек</label>
             <div class="style-picker" id="dot-style-picker">
-                <div class="style-option active" data-value="square" title="Квадрат">
-                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="10" height="10" fill="#3b82f6"/><rect x="25" y="5" width="10" height="10" fill="#3b82f6"/><rect x="5" y="25" width="10" height="10" fill="#3b82f6"/><rect x="25" y="25" width="10" height="10" fill="#3b82f6"/></svg>
+                <div class="style-option active" data-value="square">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><rect x="10" y="10" width="20" height="20" fill="#3b82f6"/></svg></div>
+                    <span class="style-label">Квадрат</span>
                 </div>
-                <div class="style-option" data-value="rounded" title="Скругленные">
-                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="10" height="10" rx="3" fill="#3b82f6"/><rect x="25" y="5" width="10" height="10" rx="3" fill="#3b82f6"/><rect x="5" y="25" width="10" height="10" rx="3" fill="#3b82f6"/><rect x="25" y="25" width="10" height="10" rx="3" fill="#3b82f6"/></svg>
+                <div class="style-option" data-value="rounded">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><rect x="10" y="10" width="20" height="20" rx="5" fill="#3b82f6"/></svg></div>
+                    <span class="style-label">Скругл.</span>
                 </div>
-                <div class="style-option" data-value="dots" title="Точки">
-                    <svg viewBox="0 0 40 40"><circle cx="10" cy="10" r="5" fill="#3b82f6"/><circle cx="30" cy="10" r="5" fill="#3b82f6"/><circle cx="10" cy="30" r="5" fill="#3b82f6"/><circle cx="30" cy="30" r="5" fill="#3b82f6"/></svg>
+                <div class="style-option" data-value="dots">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="10" fill="#3b82f6"/></svg></div>
+                    <span class="style-label">Точки</span>
                 </div>
-                <div class="style-option" data-value="classy" title="Классические">
-                    <svg viewBox="0 0 40 40"><path d="M5 5h10v10H5z" fill="#3b82f6"/><path d="M25 5h10v10H25z" fill="#3b82f6"/><path d="M5 25h10v10H5z" fill="#3b82f6"/><path d="M25 25h10v10H25z" fill="#3b82f6"/><path d="M5 5h10v3H8v7H5z" fill="#fff" opacity="0.3"/></svg>
+                <div class="style-option" data-value="classy">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><path d="M10 10h20v20H10z" fill="#3b82f6"/><path d="M10 10h20v6H10z" fill="#fff" opacity="0.3"/></svg></div>
+                    <span class="style-label">Классика</span>
                 </div>
-                <div class="style-option" data-value="classy-rounded" title="Класс. скругл.">
-                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="10" height="10" rx="2" fill="#3b82f6"/><rect x="25" y="5" width="10" height="10" rx="2" fill="#3b82f6"/><rect x="5" y="25" width="10" height="10" rx="2" fill="#3b82f6"/><rect x="25" y="25" width="10" height="10" rx="2" fill="#3b82f6"/></svg>
+                <div class="style-option" data-value="classy-rounded">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><rect x="10" y="10" width="20" height="20" rx="3" fill="#3b82f6"/></svg></div>
+                    <span class="style-label">Класс. скр.</span>
                 </div>
             </div>
         </div>
 
+        <!-- Форма уголков -->
         <div class="control-group">
-            <label>Уголки</label>
+            <label>Форма уголков</label>
             <div class="style-picker" id="corner-style-picker">
-                <div class="style-option active" data-value="square" title="Квадрат">
-                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="21" y="5" width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="5" y="21" width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="3"/></svg>
+                <div class="style-option active" data-value="square">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><rect x="8" y="8" width="24" height="24" fill="none" stroke="#3b82f6" stroke-width="6"/></svg></div>
+                    <span class="style-label">Квадрат</span>
                 </div>
-                <div class="style-option" data-value="dot" title="Точка">
-                    <svg viewBox="0 0 40 40"><circle cx="12" cy="12" r="7" fill="none" stroke="#3b82f6" stroke-width="3"/><circle cx="28" cy="12" r="7" fill="none" stroke="#3b82f6" stroke-width="3"/><circle cx="12" cy="28" r="7" fill="none" stroke="#3b82f6" stroke-width="3"/></svg>
+                <div class="style-option" data-value="dot">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="none" stroke="#3b82f6" stroke-width="6"/></svg></div>
+                    <span class="style-label">Точка</span>
                 </div>
-                <div class="style-option" data-value="extra-rounded" title="Сильно скругл.">
-                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="14" height="14" rx="7" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="21" y="5" width="14" height="14" rx="7" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="5" y="21" width="14" height="14" rx="7" fill="none" stroke="#3b82f6" stroke-width="3"/></svg>
+                <div class="style-option" data-value="extra-rounded">
+                    <div class="style-box"><svg viewBox="0 0 40 40"><rect x="8" y="8" width="24" height="24" rx="8" fill="none" stroke="#3b82f6" stroke-width="6"/></svg></div>
+                    <span class="style-label">Скругл.</span>
                 </div>
             </div>
         </div>
 
+        <!-- Логотип -->
         <div class="control-group">
             <label>Логотип по центру</label>
             <div class="logo-upload">
@@ -188,25 +295,17 @@
             </div>
             <div class="logo-preview" id="logo-preview" style="display:none;">
                 <img id="logo-img" src="" alt="logo">
-                <span class="logo-clear" id="logo-clear">Удалить</span>
+                <button class="logo-clear" id="logo-clear">🗑️ Удалить</button>
             </div>
         </div>
         
-        <div class="control-group">
-            <label>Темы</label>
-            <div class="theme-picker" id="theme-picker">
-                <button class="theme-btn active" data-theme="default">Космос</button>
-                <button class="theme-btn" data-theme="neon">Неон</button>
-                <button class="theme-btn" data-theme="sunset">Закат</button>
-                <button class="theme-btn" data-theme="ocean">Океан</button>
-                <button class="theme-btn" data-theme="forest">Лес</button>
-                <button class="theme-btn" data-theme="mono">Моно</button>
-            </div>
-        </div>
-
+        <!-- Размер -->
         <div class="control-group">
              <label>Размер (px)</label>
-             <input type="text" id="qr-size" value="300" type="number" min="100" max="1000">
+             <div class="size-container">
+                 <input type="range" id="qr-size-range" min="100" max="1000" value="300" step="10">
+                 <input type="number" id="qr-size" value="300" min="100" max="1000">
+             </div>
         </div>
     </div>
 
@@ -225,7 +324,7 @@
 <script>
     let currentLogoBase64 = "";
     let currentDotStyle = "square";
-    let currentCornerStyle = "dot";
+    let currentCornerStyle = "square";
 
     const qrCode = new QRCodeStyling({
         width: 300,
@@ -235,8 +334,8 @@
         dotsOptions: { color: "#000000", type: "square" },
         backgroundOptions: { color: "#ffffff" },
         imageOptions: { crossOrigin: "anonymous", margin: 10, imageSize: 0.4 },
-        cornersDotOptions: { type: "dot" },
-        cornersSquareOptions: { type: "extra-rounded" }
+        cornersDotOptions: { type: "square" },
+        cornersSquareOptions: { type: "square" }
     });
 
     qrCode.append(document.getElementById("qr-preview"));
@@ -245,6 +344,7 @@
     const dotColorInput = document.getElementById('dot-color');
     const bgColorInput = document.getElementById('bg-color');
     const sizeInput = document.getElementById('qr-size');
+    const sizeRange = document.getElementById('qr-size-range');
     const logoInput = document.getElementById('logo-input');
     const logoPreview = document.getElementById('logo-preview');
     const logoImg = document.getElementById('logo-img');
@@ -261,14 +361,26 @@
             dotsOptions: { color: dotColorInput.value, type: currentDotStyle },
             backgroundOptions: { color: bgColorInput.value },
             cornersDotOptions: { type: currentCornerStyle },
-            cornersSquareOptions: { type: currentCornerStyle === 'dot' ? 'dot' : 'extra-rounded' }
+            cornersSquareOptions: { type: currentCornerStyle }
         });
     }
+
+    // Синхронизация ползунка и числа
+    sizeRange.addEventListener('input', (e) => {
+        sizeInput.value = e.target.value;
+        updateQR();
+    });
+    sizeInput.addEventListener('input', (e) => {
+        let val = parseInt(e.target.value);
+        if (val < 100) val = 100;
+        if (val > 1000) val = 1000;
+        sizeRange.value = val;
+        updateQR();
+    });
 
     dataInput.addEventListener('input', updateQR);
     dotColorInput.addEventListener('input', updateQR);
     bgColorInput.addEventListener('input', updateQR);
-    sizeInput.addEventListener('input', updateQR);
 
     document.getElementById('reset-dot-color').addEventListener('click', () => {
         dotColorInput.value = "#000000";
