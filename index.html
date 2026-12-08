@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR Code Generator Pro</title>
+    <title>QR Code Studio</title>
+    <!-- Фавикон из корня репозитория -->
+    <link rel="icon" type="image/x-icon" href="/logo.ico">
+    
     <style>
         :root {
             --bg: #0f172a;
@@ -12,6 +15,7 @@
             --accent: #3b82f6;
             --accent-hover: #2563eb;
             --border: #334155;
+            --glass: rgba(255,255,255,0.05);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
         body {
@@ -26,7 +30,7 @@
         .container {
             display: flex;
             gap: 30px;
-            max-width: 1100px;
+            max-width: 1200px;
             width: 100%;
             background: var(--card-bg);
             padding: 30px;
@@ -34,10 +38,9 @@
             box-shadow: 0 20px 50px rgba(0,0,0,0.3);
             flex-wrap: wrap;
         }
-        /* Панель управления */
-        .controls { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 20px; }
+        .controls { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 20px; }
         .control-group { display: flex; flex-direction: column; gap: 8px; }
-        label { font-size: 0.9rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+        label { font-size: 0.85rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
         input[type="text"], select, input[type="color"] {
             width: 100%;
             padding: 12px;
@@ -55,43 +58,46 @@
         .row { display: flex; gap: 15px; }
         .row > * { flex: 1; }
 
+        /* Визуальный выбор стилей */
+        .style-picker { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; }
+        .style-option {
+            width: 60px; height: 60px;
+            background: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .style-option:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .style-option.active { border-color: var(--accent); background: rgba(59,130,246,0.2); }
+        .style-option svg { width: 40px; height: 40px; }
+        
         /* Превью */
         .preview-area {
-            flex: 1;
-            min-width: 300px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: #0f172a;
-            border-radius: 16px;
-            padding: 20px;
+            flex: 1; min-width: 320px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: #0f172a; border-radius: 16px; padding: 20px;
             border: 2px dashed var(--border);
         }
-        #qr-preview { margin-bottom: 20px; }
+        #qr-preview { margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 12px; }
         
-        /* Кнопки скачивания */
         .download-buttons { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
         .btn {
-            flex: 1;
-            padding: 12px 20px;
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            min-width: 120px;
+            flex: 1; padding: 12px 20px; border: none; border-radius: 10px;
+            font-weight: 600; cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            min-width: 100px;
         }
         .btn-primary { background: var(--accent); color: white; }
         .btn-primary:hover { background: var(--accent-hover); }
         .btn-secondary { background: #334155; color: white; }
         .btn-secondary:hover { background: #475569; }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        
+        .btn-reset { background: transparent; border: 1px solid var(--border); color: #94a3b8; padding: 6px 10px; font-size: 0.8rem; flex: none; }
+        .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+
         /* Логотип */
         .logo-upload { position: relative; overflow: hidden; display: inline-block; width: 100%; }
         .logo-upload input[type="file"] { position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -100,12 +106,21 @@
         .logo-preview { margin-top: 5px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 0.8rem; }
         .logo-preview img { height: 100%; border-radius: 4px; }
         .logo-clear { color: #ef4444; cursor: pointer; font-size: 0.8rem; text-decoration: underline; }
+
+        /* Темы */
+        .theme-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 5px; }
+        .theme-btn {
+            padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border);
+            background: transparent; color: var(--text); font-size: 0.8rem; cursor: pointer;
+            transition: 0.2s;
+        }
+        .theme-btn:hover { border-color: var(--accent); }
+        .theme-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <!-- Левая панель: Настройки -->
     <div class="controls">
         <div class="control-group">
             <label>Ссылка или текст</label>
@@ -114,33 +129,54 @@
 
         <div class="row">
             <div class="control-group">
-                <label>Цвет точек</label>
-                <input type="color" id="dot-color" value="#3b82f6">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label>Цвет точек</label>
+                    <button class="btn btn-reset" id="reset-dot-color">Сброс</button>
+                </div>
+                <input type="color" id="dot-color" value="#000000">
             </div>
             <div class="control-group">
-                <label>Цвет фона</label>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label>Цвет фона</label>
+                    <button class="btn btn-reset" id="reset-bg-color">Сброс</button>
+                </div>
                 <input type="color" id="bg-color" value="#ffffff">
             </div>
         </div>
 
-        <div class="row">
-            <div class="control-group">
-                <label>Форма точек</label>
-                <select id="dot-style">
-                    <option value="square">Квадрат</option>
-                    <option value="rounded" selected>Скругленные</option>
-                    <option value="dots">Точки</option>
-                    <option value="classy">Классические</option>
-                    <option value="classy-rounded">Классические скругленные</option>
-                </select>
+        <div class="control-group">
+            <label>Форма точек</label>
+            <div class="style-picker" id="dot-style-picker">
+                <div class="style-option active" data-value="square" title="Квадрат">
+                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="10" height="10" fill="#3b82f6"/><rect x="25" y="5" width="10" height="10" fill="#3b82f6"/><rect x="5" y="25" width="10" height="10" fill="#3b82f6"/><rect x="25" y="25" width="10" height="10" fill="#3b82f6"/></svg>
+                </div>
+                <div class="style-option" data-value="rounded" title="Скругленные">
+                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="10" height="10" rx="3" fill="#3b82f6"/><rect x="25" y="5" width="10" height="10" rx="3" fill="#3b82f6"/><rect x="5" y="25" width="10" height="10" rx="3" fill="#3b82f6"/><rect x="25" y="25" width="10" height="10" rx="3" fill="#3b82f6"/></svg>
+                </div>
+                <div class="style-option" data-value="dots" title="Точки">
+                    <svg viewBox="0 0 40 40"><circle cx="10" cy="10" r="5" fill="#3b82f6"/><circle cx="30" cy="10" r="5" fill="#3b82f6"/><circle cx="10" cy="30" r="5" fill="#3b82f6"/><circle cx="30" cy="30" r="5" fill="#3b82f6"/></svg>
+                </div>
+                <div class="style-option" data-value="classy" title="Классические">
+                    <svg viewBox="0 0 40 40"><path d="M5 5h10v10H5z" fill="#3b82f6"/><path d="M25 5h10v10H25z" fill="#3b82f6"/><path d="M5 25h10v10H5z" fill="#3b82f6"/><path d="M25 25h10v10H25z" fill="#3b82f6"/><path d="M5 5h10v3H8v7H5z" fill="#fff" opacity="0.3"/></svg>
+                </div>
+                <div class="style-option" data-value="classy-rounded" title="Класс. скругл.">
+                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="10" height="10" rx="2" fill="#3b82f6"/><rect x="25" y="5" width="10" height="10" rx="2" fill="#3b82f6"/><rect x="5" y="25" width="10" height="10" rx="2" fill="#3b82f6"/><rect x="25" y="25" width="10" height="10" rx="2" fill="#3b82f6"/></svg>
+                </div>
             </div>
-            <div class="control-group">
-                <label>Уголки</label>
-                <select id="corner-style">
-                    <option value="square">Квадрат</option>
-                    <option value="dot" selected>Точка</option>
-                    <option value="extra-rounded">Сильно скругленные</option>
-                </select>
+        </div>
+
+        <div class="control-group">
+            <label>Уголки</label>
+            <div class="style-picker" id="corner-style-picker">
+                <div class="style-option active" data-value="square" title="Квадрат">
+                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="21" y="5" width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="5" y="21" width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="3"/></svg>
+                </div>
+                <div class="style-option" data-value="dot" title="Точка">
+                    <svg viewBox="0 0 40 40"><circle cx="12" cy="12" r="7" fill="none" stroke="#3b82f6" stroke-width="3"/><circle cx="28" cy="12" r="7" fill="none" stroke="#3b82f6" stroke-width="3"/><circle cx="12" cy="28" r="7" fill="none" stroke="#3b82f6" stroke-width="3"/></svg>
+                </div>
+                <div class="style-option" data-value="extra-rounded" title="Сильно скругл.">
+                    <svg viewBox="0 0 40 40"><rect x="5" y="5" width="14" height="14" rx="7" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="21" y="5" width="14" height="14" rx="7" fill="none" stroke="#3b82f6" stroke-width="3"/><rect x="5" y="21" width="14" height="14" rx="7" fill="none" stroke="#3b82f6" stroke-width="3"/></svg>
+                </div>
             </div>
         </div>
 
@@ -157,12 +193,23 @@
         </div>
         
         <div class="control-group">
+            <label>Темы</label>
+            <div class="theme-picker" id="theme-picker">
+                <button class="theme-btn active" data-theme="default">Космос</button>
+                <button class="theme-btn" data-theme="neon">Неон</button>
+                <button class="theme-btn" data-theme="sunset">Закат</button>
+                <button class="theme-btn" data-theme="ocean">Океан</button>
+                <button class="theme-btn" data-theme="forest">Лес</button>
+                <button class="theme-btn" data-theme="mono">Моно</button>
+            </div>
+        </div>
+
+        <div class="control-group">
              <label>Размер (px)</label>
              <input type="text" id="qr-size" value="300" type="number" min="100" max="1000">
         </div>
     </div>
 
-    <!-- Правая панель: Результат -->
     <div class="preview-area">
         <div id="qr-preview"></div>
         
@@ -174,123 +221,161 @@
     </div>
 </div>
 
-<!-- Подключаем библиотеку qr-code-styling -->
 <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
-
 <script>
-    // 1. Инициализация QR-кода
+    let currentLogoBase64 = "";
+    let currentDotStyle = "square";
+    let currentCornerStyle = "dot";
+
     const qrCode = new QRCodeStyling({
         width: 300,
         height: 300,
         data: "https://github.com/forkliserg",
         image: "",
-        dotsOptions: {
-            color: "#3b82f6",
-            type: "rounded"
-        },
-        backgroundOptions: {
-            color: "#ffffff",
-        },
-        imageOptions: {
-            crossOrigin: "anonymous",
-            margin: 10,
-            imageSize: 0.4
-        },
-        cornersDotOptions: {
-            type: "dot"
-        },
-        cornersSquareOptions: {
-            type: "extra-rounded"
-        }
+        dotsOptions: { color: "#000000", type: "square" },
+        backgroundOptions: { color: "#ffffff" },
+        imageOptions: { crossOrigin: "anonymous", margin: 10, imageSize: 0.4 },
+        cornersDotOptions: { type: "dot" },
+        cornersSquareOptions: { type: "extra-rounded" }
     });
 
-    // Отрисовка превью
     qrCode.append(document.getElementById("qr-preview"));
 
-    // 2. Привязка событий к элементам управления
     const dataInput = document.getElementById('qr-data');
     const dotColorInput = document.getElementById('dot-color');
     const bgColorInput = document.getElementById('bg-color');
-    const dotStyleSelect = document.getElementById('dot-style');
-    const cornerStyleSelect = document.getElementById('corner-style');
     const sizeInput = document.getElementById('qr-size');
     const logoInput = document.getElementById('logo-input');
     const logoPreview = document.getElementById('logo-preview');
     const logoImg = document.getElementById('logo-img');
     const logoClear = document.getElementById('logo-clear');
+    const themeBtns = document.querySelectorAll('.theme-btn');
 
-    // Функция обновления QR-кода
     function updateQR() {
         const size = parseInt(sizeInput.value) || 300;
         qrCode.update({
             width: size,
             height: size,
             data: dataInput.value || " ",
-            dotsOptions: {
-                color: dotColorInput.value,
-                type: dotStyleSelect.value
-            },
-            backgroundOptions: {
-                color: bgColorInput.value
-            },
-            cornersDotOptions: {
-                type: cornerStyleSelect.value
-            }
+            image: currentLogoBase64,
+            dotsOptions: { color: dotColorInput.value, type: currentDotStyle },
+            backgroundOptions: { color: bgColorInput.value },
+            cornersDotOptions: { type: currentCornerStyle },
+            cornersSquareOptions: { type: currentCornerStyle === 'dot' ? 'dot' : 'extra-rounded' }
         });
     }
 
-    // Слушатели событий
     dataInput.addEventListener('input', updateQR);
     dotColorInput.addEventListener('input', updateQR);
     bgColorInput.addEventListener('input', updateQR);
-    dotStyleSelect.addEventListener('change', updateQR);
-    cornerStyleSelect.addEventListener('change', updateQR);
     sizeInput.addEventListener('input', updateQR);
 
-    // Загрузка логотипа
+    document.getElementById('reset-dot-color').addEventListener('click', () => {
+        dotColorInput.value = "#000000";
+        updateQR();
+    });
+    document.getElementById('reset-bg-color').addEventListener('click', () => {
+        bgColorInput.value = "#ffffff";
+        updateQR();
+    });
+
+    document.querySelectorAll('#dot-style-picker .style-option').forEach(el => {
+        el.addEventListener('click', () => {
+            document.querySelectorAll('#dot-style-picker .style-option').forEach(o => o.classList.remove('active'));
+            el.classList.add('active');
+            currentDotStyle = el.dataset.value;
+            updateQR();
+        });
+    });
+
+    document.querySelectorAll('#corner-style-picker .style-option').forEach(el => {
+        el.addEventListener('click', () => {
+            document.querySelectorAll('#corner-style-picker .style-option').forEach(o => o.classList.remove('active'));
+            el.classList.add('active');
+            currentCornerStyle = el.dataset.value;
+            updateQR();
+        });
+    });
+
     logoInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) {
             const reader = new FileReader();
             reader.onload = (event) => {
-                const base64 = event.target.result;
-                qrCode.update({ image: base64 });
-                logoImg.src = base64;
+                currentLogoBase64 = event.target.result;
+                updateQR();
+                logoImg.src = currentLogoBase64;
                 logoPreview.style.display = 'flex';
-                logoClear.style.display = 'inline';
             };
             reader.readAsDataURL(file);
         }
     });
 
-    // Удаление логотипа
     logoClear.addEventListener('click', () => {
-        qrCode.update({ image: "" });
+        currentLogoBase64 = "";
         logoInput.value = "";
         logoPreview.style.display = 'none';
+        updateQR();
     });
 
-    // 3. Логика скачивания
-    // Скачивание PNG и SVG через встроенный метод библиотеки
+    themeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            themeBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const theme = btn.dataset.theme;
+            const root = document.documentElement;
+            if (theme === 'default') {
+                root.style.setProperty('--bg', '#0f172a');
+                root.style.setProperty('--card-bg', '#1e293b');
+                root.style.setProperty('--accent', '#3b82f6');
+                root.style.setProperty('--border', '#334155');
+                root.style.setProperty('--text', '#f1f5f9');
+            } else if (theme === 'neon') {
+                root.style.setProperty('--bg', '#000000');
+                root.style.setProperty('--card-bg', '#111111');
+                root.style.setProperty('--accent', '#00ff41');
+                root.style.setProperty('--border', '#003300');
+                root.style.setProperty('--text', '#f1f5f9');
+            } else if (theme === 'sunset') {
+                root.style.setProperty('--bg', '#1a0a00');
+                root.style.setProperty('--card-bg', '#2d1500');
+                root.style.setProperty('--accent', '#ff6b35');
+                root.style.setProperty('--border', '#4a2000');
+                root.style.setProperty('--text', '#f1f5f9');
+            } else if (theme === 'ocean') {
+                root.style.setProperty('--bg', '#001a33');
+                root.style.setProperty('--card-bg', '#002b4d');
+                root.style.setProperty('--accent', '#00b4db');
+                root.style.setProperty('--border', '#004466');
+                root.style.setProperty('--text', '#f1f5f9');
+            } else if (theme === 'forest') {
+                root.style.setProperty('--bg', '#0a1a0a');
+                root.style.setProperty('--card-bg', '#142814');
+                root.style.setProperty('--accent', '#4ade80');
+                root.style.setProperty('--border', '#1e3a1e');
+                root.style.setProperty('--text', '#f1f5f9');
+            } else if (theme === 'mono') {
+                root.style.setProperty('--bg', '#f5f5f5');
+                root.style.setProperty('--card-bg', '#ffffff');
+                root.style.setProperty('--accent', '#333333');
+                root.style.setProperty('--border', '#dddddd');
+                root.style.setProperty('--text', '#111111');
+            }
+        });
+    });
+
     document.getElementById('download-png').addEventListener('click', () => {
         qrCode.download({ name: "qrcode", extension: "png" });
     });
-
     document.getElementById('download-svg').addEventListener('click', () => {
         qrCode.download({ name: "qrcode", extension: "svg" });
     });
 
-    // Скачивание ICO (конвертация из Canvas)
     document.getElementById('download-ico').addEventListener('click', async () => {
         try {
-            // Получаем Blob в формате PNG
             const blob = await qrCode.getRawData("png");
-            if (!blob) throw new Error("Не удалось получить изображение");
-
-            // Конвертируем PNG Blob в ICO Blob
+            if (!blob) throw new Error("No blob");
             const icoBlob = await convertPngToIco(blob);
-
-            // Создаем ссылку для скачивания
             const url = URL.createObjectURL(icoBlob);
             const a = document.createElement('a');
             a.href = url;
@@ -299,56 +384,30 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-        } catch (error) {
-            console.error("Ошибка при создании ICO:", error);
-            alert("Не удалось создать ICO файл. Попробуйте PNG или SVG.");
+        } catch (e) {
+            alert("Ошибка ICO. Используйте PNG или SVG.");
         }
     });
 
-    // Вспомогательная функция: Конвертация PNG Blob -> ICO Blob
-    // Основано на стандарте формата ICO (Header + Directory Entry + PNG Data)
     async function convertPngToIco(pngBlob) {
         const pngBuffer = await pngBlob.arrayBuffer();
         const pngUint8 = new Uint8Array(pngBuffer);
-
-        // ICO Header (6 bytes)
-        // Reserved (2) = 0, Type (2) = 1 (ICO), Count (2) = 1
         const icoHeader = new Uint8Array([0x00, 0x00, 0x01, 0x00, 0x01, 0x00]);
-
-        // Directory Entry (16 bytes)
-        // Width (1), Height (1), ColorCount (1), Reserved (1), Planes (2), BitCount (2), BytesInRes (4), ImageOffset (4)
         const dirEntry = new Uint8Array(16);
-        // Ширина и высота: 0 означает 256px (для маленьких размеров пишем реальный размер)
-        // Для простоты и надежности используем PNG (32-bit) структуру, размеры оставим 0, многие просмотрщики это понимают.
-        // Но лучше указать реальные, если мы знаем размер. Предположим 300x300, но ICO не поддерживает >256 в 1 байте.
-        // Поэтому для универсальности ставим 0 (что означает 256), либо обрезаем. Оставим 0 для совместимости.
-        dirEntry[0] = 0; // Width (0 = 256)
-        dirEntry[1] = 0; // Height (0 = 256)
-        dirEntry[2] = 0; // Color count
-        dirEntry[3] = 0; // Reserved
-        
-        // Planes (2 bytes) - обычно 1
+        dirEntry[0] = 0; dirEntry[1] = 0;
         dirEntry[4] = 1; dirEntry[5] = 0;
-        // Bit count (2 bytes) - 32 bit
         dirEntry[6] = 32; dirEntry[7] = 0;
-        
-        // Bytes in res (4 bytes) - размер PNG данных
         const pngSize = pngUint8.length;
         dirEntry[8] = pngSize & 0xFF;
         dirEntry[9] = (pngSize >> 8) & 0xFF;
         dirEntry[10] = (pngSize >> 16) & 0xFF;
         dirEntry[11] = (pngSize >> 24) & 0xFF;
-        
-        // Image offset (4 bytes) - смещение = размер заголовка (6) + размер записи (16) = 22
-        const offset = 6 + 16;
+        const offset = 22;
         dirEntry[12] = offset & 0xFF;
         dirEntry[13] = (offset >> 8) & 0xFF;
         dirEntry[14] = (offset >> 16) & 0xFF;
         dirEntry[15] = (offset >> 24) & 0xFF;
-
-        // Собираем все части вместе
-        const icoParts = [icoHeader, dirEntry, pngUint8];
-        return new Blob(icoParts, { type: 'image/x-icon' });
+        return new Blob([icoHeader, dirEntry, pngUint8], { type: 'image/x-icon' });
     }
 </script>
 </body>
