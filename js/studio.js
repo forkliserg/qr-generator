@@ -1,4 +1,3 @@
-// Загрузка шрифта
 const fontSelect = document.getElementById('font-select');
 const savedFont = localStorage.getItem('qr-font');
 if (savedFont) {
@@ -10,7 +9,6 @@ fontSelect.addEventListener('change', (e) => {
     localStorage.setItem('qr-font', e.target.value);
 });
 
-// Темы
 const themeBtns = document.querySelectorAll('.theme-btn');
 themeBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -25,18 +23,18 @@ themeBtns.forEach(btn => {
     });
 });
 
-// Студия
 let currentLogoBase64 = "";
 let currentDotStyle = "square";
 let currentCornerStyle = "square";
 
+// Генерируем в высоком разрешении для четкости, CSS масштабирует
 const qrCode = new QRCodeStyling({
-    width: 300, height: 300,
+    width: 1024, height: 1024,
     data: "https://github.com/forkliserg",
     image: "",
     dotsOptions: { color: "#000000", type: "square" },
     backgroundOptions: { color: "#ffffff" },
-    imageOptions: { crossOrigin: "anonymous", margin: 10, imageSize: 0.4 },
+    imageOptions: { crossOrigin: "anonymous", margin: 20, imageSize: 0.4 },
     cornersDotOptions: { type: "square" },
     cornersSquareOptions: { type: "square" }
 });
@@ -45,20 +43,13 @@ qrCode.append(document.getElementById("qr-preview"));
 const dataInput = document.getElementById('qr-data');
 const dotColorInput = document.getElementById('dot-color');
 const bgColorInput = document.getElementById('bg-color');
-const sizeInput = document.getElementById('qr-size');
-const sizeRange = document.getElementById('qr-size-range');
 const logoInput = document.getElementById('logo-input');
 const logoPreview = document.getElementById('logo-preview');
 const logoImg = document.getElementById('logo-img');
 const logoClear = document.getElementById('logo-clear');
 
 function updateQR() {
-    let displaySize = parseInt(sizeInput.value) || 300;
-    if (displaySize > 350) displaySize = 350;
-    if (displaySize < 100) displaySize = 100;
-
     qrCode.update({
-        width: displaySize, height: displaySize,
         data: dataInput.value || " ",
         image: currentLogoBase64,
         dotsOptions: { color: dotColorInput.value, type: currentDotStyle },
@@ -67,19 +58,6 @@ function updateQR() {
         cornersSquareOptions: { type: currentCornerStyle }
     });
 }
-
-sizeRange.addEventListener('input', (e) => {
-    sizeInput.value = e.target.value;
-    updateQR();
-});
-sizeInput.addEventListener('input', (e) => {
-    let val = parseInt(e.target.value);
-    if (isNaN(val)) val = 300;
-    if (val < 100) val = 100;
-    if (val > 350) val = 350;
-    sizeRange.value = val;
-    updateQR();
-});
 
 dataInput.addEventListener('input', updateQR);
 dotColorInput.addEventListener('input', updateQR);
@@ -133,20 +111,12 @@ logoClear.addEventListener('click', () => {
     updateQR();
 });
 
-// Скачивание
-async function downloadAtMaxQuality(extension) {
-    const originalOptions = {
-        width: qrCode._options.width,
-        height: qrCode._options.height
-    };
-    qrCode.update({ width: 1024, height: 1024 });
-    await new Promise(r => setTimeout(r, 100));
-    await qrCode.download({ name: "qrcode", extension: extension });
-    qrCode.update(originalOptions);
-}
-
-document.getElementById('download-png').addEventListener('click', () => downloadAtMaxQuality("png"));
-document.getElementById('download-svg').addEventListener('click', () => downloadAtMaxQuality("svg"));
+document.getElementById('download-png').addEventListener('click', () => {
+    qrCode.download({ name: "qrcode", extension: "png" });
+});
+document.getElementById('download-svg').addEventListener('click', () => {
+    qrCode.download({ name: "qrcode", extension: "svg" });
+});
 
 document.getElementById('download-ico').addEventListener('click', async () => {
     try {

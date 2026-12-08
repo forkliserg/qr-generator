@@ -1,4 +1,3 @@
-// Загрузка шрифта
 const fontSelect = document.getElementById('font-select');
 const savedFont = localStorage.getItem('qr-font');
 if (savedFont) {
@@ -10,7 +9,6 @@ fontSelect.addEventListener('change', (e) => {
     localStorage.setItem('qr-font', e.target.value);
 });
 
-// Темы
 const themeBtns = document.querySelectorAll('.theme-btn');
 themeBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -25,7 +23,6 @@ themeBtns.forEach(btn => {
     });
 });
 
-// QR-код на главной
 const homeQr = new QRCodeStyling({
     width: 200, height: 200,
     data: "https://github.com/forkliserg/qr-gen",
