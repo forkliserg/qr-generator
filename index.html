@@ -3,176 +3,493 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Кликер с темами</title>
+    <title>Ultimate Clicker</title>
     <style>
-        /* Базовые стили и переменные для тем */
+        /* --- 1. ПЕРЕМЕННЫЕ И ТЕМЫ --- */
         :root {
-            --bg-color: #f0f2f5;
-            --text-color: #333;
-            --btn-bg: #ffffff;
-            --btn-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            --btn-active: #e0e0e0;
-            --accent: #007bff;
+            /* Тема по умолчанию: Космос */
+            --bg: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --accent: #00d2ff;
+            --accent-hover: #3a7bd5;
+            --btn-bg: rgba(255, 255, 255, 0.1);
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
         }
 
-        /* Темная тема */
-        [data-theme="dark"] {
-            --bg-color: #1a1a2e;
-            --text-color: #e0e0e0;
-            --btn-bg: #16213e;
-            --btn-shadow: 0 4px 6px rgba(0,0,0,0.5);
-            --btn-active: #0f3460;
-            --accent: #e94560;
-        }
-
-        /* Неоновая тема */
         [data-theme="neon"] {
-            --bg-color: #0d0d0d;
-            --text-color: #00ff41;
-            --btn-bg: #1a1a1a;
-            --btn-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
-            --btn-active: #003300;
+            --bg: linear-gradient(135deg, #000000, #1a1a1a);
+            --glass-bg: rgba(0, 255, 65, 0.05);
+            --glass-border: rgba(0, 255, 65, 0.2);
+            --text: #00ff41;
             --accent: #00ff41;
+            --accent-hover: #008f11;
+            --btn-bg: rgba(0, 255, 65, 0.1);
+            --shadow: 0 0 20px rgba(0, 255, 65, 0.3);
         }
 
+        [data-theme="sunset"] {
+            --bg: linear-gradient(135deg, #ff7e5f, #feb47b);
+            --glass-bg: rgba(255, 255, 255, 0.2);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --text: #4a2c2a;
+            --accent: #ff4b2b;
+            --accent-hover: #ff416c;
+            --btn-bg: rgba(255, 255, 255, 0.4);
+            --shadow: 0 8px 32px 0 rgba(255, 75, 43, 0.3);
+        }
+
+        [data-theme="ocean"] {
+            --bg: linear-gradient(135deg, #2b5876, #4e4376);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #e0f7fa;
+            --accent: #00b4db;
+            --accent-hover: #0083b0;
+            --btn-bg: rgba(255, 255, 255, 0.1);
+            --shadow: 0 8px 32px 0 rgba(0, 180, 219, 0.3);
+        }
+
+        [data-theme="cyberpunk"] {
+            --bg: linear-gradient(135deg, #fc00ff, #00dbde);
+            --glass-bg: rgba(0, 0, 0, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text: #fff;
+            --accent: #fcee0a;
+            --accent-hover: #ff003c;
+            --btn-bg: rgba(0, 0, 0, 0.5);
+            --shadow: 0 0 20px rgba(252, 238, 10, 0.5);
+        }
+
+        [data-theme="forest"] {
+            --bg: linear-gradient(135deg, #134e5e, #71b280);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text: #e8f5e9;
+            --accent: #a8e063;
+            --accent-hover: #56ab2f;
+            --btn-bg: rgba(255, 255, 255, 0.15);
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        [data-theme="sakura"] {
+            --bg: linear-gradient(135deg, #ffb6c1, #ffc0cb);
+            --glass-bg: rgba(255, 255, 255, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --text: #5d4037;
+            --accent: #ff69b4;
+            --accent-hover: #ff1493;
+            --btn-bg: rgba(255, 255, 255, 0.6);
+            --shadow: 0 8px 32px 0 rgba(255, 105, 180, 0.3);
+        }
+
+        [data-theme="monochrome"] {
+            --bg: linear-gradient(135deg, #e0e0e0, #ffffff);
+            --glass-bg: rgba(0, 0, 0, 0.05);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --text: #333;
+            --accent: #000;
+            --accent-hover: #555;
+            --btn-bg: rgba(0, 0, 0, 0.1);
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="blood"] {
+            --bg: linear-gradient(135deg, #000000, #2b0000, #550000);
+            --glass-bg: rgba(255, 0, 0, 0.1);
+            --glass-border: rgba(255, 0, 0, 0.3);
+            --text: #ffcccc;
+            --accent: #ff0000;
+            --accent-hover: #cc0000;
+            --btn-bg: rgba(255, 0, 0, 0.2);
+            --shadow: 0 0 20px rgba(255, 0, 0, 0.4);
+        }
+
+        /* --- 2. БАЗОВЫЕ СТИЛИ --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
         body {
-            margin: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            transition: background-color 0.3s, color 0.3s;
+            background: var(--bg);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: var(--text);
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.5s, color 0.5s;
         }
 
-        /* Переключатель тем */
-        .theme-switcher {
-            position: absolute;
-            top: 20px;
-            right: 20px;
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Стеклянная панель */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            padding: 30px;
+            transition: all 0.3s ease;
+        }
+
+        /* --- 3. МАКЕТ --- */
+        .app-container {
             display: flex;
-            gap: 10px;
+            gap: 30px;
+            padding: 40px 20px;
+            max-width: 1200px;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
         }
 
-        .theme-btn {
-            padding: 8px 16px;
-            border: 2px solid var(--accent);
-            background: transparent;
-            color: var(--text-color);
-            border-radius: 20px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: all 0.2s;
-        }
-
-        .theme-btn:hover {
-            background: var(--accent);
-            color: var(--bg-color);
-        }
-
-        /* Контейнер кликера */
-        .clicker-container {
+        /* Левая часть: Кликер */
+        .main-area {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             text-align: center;
-            background: var(--btn-bg);
-            padding: 40px;
-            border-radius: 20px;
-            box-shadow: var(--btn-shadow);
-            transition: all 0.3s;
         }
 
-        .score {
-            font-size: 4rem;
-            font-weight: bold;
-            margin: 20px 0;
-            color: var(--accent);
+        .score-display {
+            font-size: 5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px var(--accent);
+            transition: color 0.3s;
         }
+
+        .score-label { font-size: 1.2rem; opacity: 0.7; margin-bottom: 40px; text-transform: uppercase; letter-spacing: 2px; }
 
         /* Кнопка кликера */
         .click-btn {
-            font-size: 2rem;
-            padding: 20px 40px;
-            border: none;
+            width: 200px;
+            height: 200px;
             border-radius: 50%;
-            width: 150px;
-            height: 150px;
-            cursor: pointer;
+            border: 4px solid var(--glass-border);
             background: var(--btn-bg);
-            color: var(--text-color);
-            box-shadow: var(--btn-shadow);
-            transition: transform 0.1s, background 0.2s;
-            user-select: none;
-        }
-
-        .click-btn:active {
-            transform: scale(0.95);
-            background: var(--btn-active);
-        }
-
-        /* Анимация всплывающей цифры */
-        .float-text {
-            position: absolute;
-            pointer-events: none;
+            backdrop-filter: blur(5px);
+            color: var(--text);
+            font-size: 1.5rem;
             font-weight: bold;
-            color: var(--accent);
-            animation: floatUp 0.8s ease-out forwards;
+            cursor: pointer;
+            box-shadow: 0 0 30px var(--accent);
+            transition: transform 0.1s, box-shadow 0.1s, background 0.3s;
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            outline: none;
         }
 
+        .click-btn:hover { background: var(--accent-hover); color: #fff; }
+        .click-btn:active { transform: scale(0.92); box-shadow: 0 0 50px var(--accent); }
+
+        /* Всплывающая цифра */
+        .float-text {
+            position: fixed;
+            pointer-events: none;
+            font-weight: 900;
+            font-size: 1.5rem;
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--text);
+            animation: floatUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            z-index: 1000;
+        }
         @keyframes floatUp {
-            0% { transform: translateY(0); opacity: 1; }
-            100% { transform: translateY(-50px); opacity: 0; }
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-80px) scale(1.5); opacity: 0; }
+        }
+
+        /* Правая часть: Статистика и Настройки */
+        .sidebar {
+            width: 380px;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar h2 { font-size: 1.5rem; margin-bottom: 15px; border-bottom: 2px solid var(--glass-border); padding-bottom: 10px; }
+
+        /* Сетка статистики */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-item {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+        }
+        .stat-value { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+        .stat-label { font-size: 0.8rem; opacity: 0.8; text-transform: uppercase; margin-top: 5px; }
+
+        /* Кнопки */
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .action-btn:hover { filter: brightness(1.2); transform: translateY(-2px); }
+        .action-btn:active { transform: translateY(0); }
+        .action-btn.danger { background: #ff4b2b; color: white; }
+
+        /* Выбор темы */
+        .theme-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .theme-dot {
+            width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+            border: 2px solid transparent; transition: 0.2s; position: relative;
+        }
+        .theme-dot:hover { transform: scale(1.15); }
+        .theme-dot.active { border-color: var(--text); transform: scale(1.1); box-shadow: 0 0 10px var(--text); }
+
+        /* Цвета кнопок тем */
+        .t-space { background: linear-gradient(135deg, #0f0c29, #24243e); }
+        .t-neon { background: #000000; border-color: #00ff41 !important; }
+        .t-sunset { background: linear-gradient(135deg, #ff7e5f, #feb47b); }
+        .t-ocean { background: linear-gradient(135deg, #2b5876, #4e4376); }
+        .t-cyberpunk { background: linear-gradient(135deg, #fc00ff, #00dbde); }
+        .t-forest { background: linear-gradient(135deg, #134e5e, #71b280); }
+        .t-sakura { background: linear-gradient(135deg, #ffb6c1, #ffc0cb); }
+        .t-mono { background: linear-gradient(135deg, #e0e0e0, #ffffff); }
+        .t-blood { background: linear-gradient(135deg, #000, #550000); }
+
+        /* Адаптивность */
+        @media (max-width: 800px) {
+            .app-container { flex-direction: column; align-items: center; padding: 20px; }
+            .score-display { font-size: 4rem; }
+            .sidebar { width: 100%; max-width: 400px; }
         }
     </style>
 </head>
 <body>
-    <!-- Переключатель тем -->
-    <div class="theme-switcher">
-        <button class="theme-btn" onclick="setTheme('light')">Светлая</button>
-        <button class="theme-btn" onclick="setTheme('dark')">Тёмная</button>
-        <button class="theme-btn" onclick="setTheme('neon')">Неон</button>
-    </div>
 
-    <!-- Основной контейнер -->
-    <div class="clicker-container">
-        <h1>Кликер</h1>
-        <div class="score" id="score">0</div>
-        <button class="click-btn" id="clickBtn">Клик!</button>
+    <div class="app-container">
+        <!-- Левая панель: Кликер -->
+        <div class="main-area glass-panel">
+            <div class="score-display" id="score">0</div>
+            <div class="score-label">Кликов</div>
+            <button class="click-btn" id="clickBtn">КЛИК!</button>
+        </div>
+
+        <!-- Правая панель: Статистика и Темы -->
+        <div class="sidebar">
+            <!-- Статистика -->
+            <div class="glass-panel">
+                <h2>📊 Статистика</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="statMax">0</div>
+                        <div class="stat-label">Рекорд</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statCps">0</div>
+                        <div class="stat-label">Кликов/сек</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statAvg">0</div>
+                        <div class="stat-label">В среднем/сек</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statTime">0м</div>
+                        <div class="stat-label">Время игры</div>
+                    </div>
+                </div>
+                <button class="action-btn danger" id="resetBtn">Сбросить прогресс</button>
+            </div>
+
+            <!-- Темы -->
+            <div class="glass-panel">
+                <h2>🎨 Темы</h2>
+                <div class="theme-picker">
+                    <div class="theme-dot t-space active" data-theme="default" title="Космос"></div>
+                    <div class="theme-dot t-neon" data-theme="neon" title="Неон"></div>
+                    <div class="theme-dot t-sunset" data-theme="sunset" title="Закат"></div>
+                    <div class="theme-dot t-ocean" data-theme="ocean" title="Океан"></div>
+                    <div class="theme-dot t-cyberpunk" data-theme="cyberpunk" title="Киберпанк"></div>
+                    <div class="theme-dot t-forest" data-theme="forest" title="Лес"></div>
+                    <div class="theme-dot t-sakura" data-theme="sakura" title="Сакура"></div>
+                    <div class="theme-dot t-mono" data-theme="monochrome" title="Монохром"></div>
+                    <div class="theme-dot t-blood" data-theme="blood" title="Кровь"></div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
-        let score = 0;
-        const scoreDisplay = document.getElementById('score');
+        // --- Состояние игры ---
+        let state = {
+            score: 0,
+            maxScore: 0,
+            totalClicks: 0,
+            startTime: Date.now(),
+            clicksLastSecond: 0,
+            lastClickTime: Date.now(),
+            cps: 0,
+            theme: 'default'
+        };
+
+        // Элементы DOM
+        const scoreEl = document.getElementById('score');
         const clickBtn = document.getElementById('clickBtn');
+        const statMax = document.getElementById('statMax');
+        const statCps = document.getElementById('statCps');
+        const statAvg = document.getElementById('statAvg');
+        const statTime = document.getElementById('statTime');
+        const resetBtn = document.getElementById('resetBtn');
+        const themeDots = document.querySelectorAll('.theme-dot');
 
-        // Логика кликера
-        clickBtn.addEventListener('click', (e) => {
-            score++;
-            scoreDisplay.textContent = score;
-
-            // Эффект всплывающей цифры "+1"
-            const floatText = document.createElement('div');
-            floatText.classList.add('float-text');
-            floatText.textContent = '+1';
-            floatText.style.left = e.clientX + 'px';
-            floatText.style.top = e.clientY + 'px';
-            document.body.appendChild(floatText);
-            
-            // Удаляем элемент после анимации
-            setTimeout(() => floatText.remove(), 800);
-        });
-
-        // Логика смены тем
-        function setTheme(theme) {
-            document.documentElement.setAttribute('data-theme', theme);
-            // Сохраняем выбор в localStorage (опционально)
-            localStorage.setItem('theme', theme);
+        // Загрузка сохранений
+        function loadGame() {
+            const saved = localStorage.getItem('clickerSave');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                // Восстанавливаем, но время игры сбрасываем (чтобы не было миллиона часов)
+                state.score = parsed.score || 0;
+                state.maxScore = parsed.maxScore || 0;
+                state.totalClicks = parsed.totalClicks || 0;
+                state.startTime = Date.now(); 
+                state.theme = parsed.theme || 'default';
+            }
+            updateUI();
+            setTheme(state.theme);
         }
 
-        // Загрузка сохраненной темы при открытии
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        setTheme(savedTheme);
+        // Сохранение
+        function saveGame() {
+            const toSave = {
+                score: state.score,
+                maxScore: state.maxScore,
+                totalClicks: state.totalClicks,
+                theme: state.theme
+            };
+            localStorage.setItem('clickerSave', JSON.stringify(toSave));
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            scoreEl.textContent = state.score.toLocaleString('ru-RU');
+            statMax.textContent = state.maxScore.toLocaleString('ru-RU');
+            statCps.textContent = state.cps;
+            
+            // Средняя скорость
+            const elapsedSeconds = (Date.now() - state.startTime) / 1000;
+            const avg = elapsedSeconds > 0 ? (state.score / elapsedSeconds).toFixed(1) : 0;
+            statAvg.textContent = avg;
+
+            // Время игры
+            const minutes = Math.floor(elapsedSeconds / 60);
+            const seconds = Math.floor(elapsedSeconds % 60);
+            statTime.textContent = `${minutes}м ${seconds}с`;
+        }
+
+        // --- Логика кликера ---
+        clickBtn.addEventListener('click', (e) => {
+            state.score++;
+            state.totalClicks++;
+            if (state.score > state.maxScore) state.maxScore = state.score;
+
+            // Считаем CPS (клики в секунду)
+            const now = Date.now();
+            if (now - state.lastClickTime < 1000) {
+                state.clicksLastSecond++;
+            } else {
+                state.clicksLastSecond = 1;
+            }
+            state.lastClickTime = now;
+
+            // Эффект
+            createFloatingText(e.clientX, e.clientY, '+1');
+            updateUI();
+            saveGame();
+        });
+
+        // Эффект всплывающего текста
+        function createFloatingText(x, y, text) {
+            const el = document.createElement('div');
+            el.classList.add('float-text');
+            el.textContent = text;
+            // Смещение, чтобы текст появлялся чуть выше и левее курсора
+            el.style.left = (x - 10) + 'px';
+            el.style.top = (y - 20) + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        // --- Обновление CPS каждую секунду ---
+        setInterval(() => {
+            state.cps = state.clicksLastSecond;
+            state.clicksLastSecond = 0; // Сбрасываем накопленные клики
+            updateUI();
+        }, 1000);
+
+        // Обновление времени игры каждую секунду
+        setInterval(updateUI, 1000);
+
+        // --- Сброс ---
+        resetBtn.addEventListener('click', () => {
+            if (confirm('Вы уверены, что хотите сбросить весь прогресс? Это действие необратимо.')) {
+                state.score = 0;
+                state.maxScore = 0;
+                state.totalClicks = 0;
+                state.startTime = Date.now();
+                state.cps = 0;
+                state.clicksLastSecond = 0;
+                updateUI();
+                saveGame();
+            }
+        });
+
+        // --- Темы ---
+        function setTheme(themeName) {
+            state.theme = themeName;
+            if (themeName === 'default') {
+                document.documentElement.removeAttribute('data-theme');
+            } else {
+                document.documentElement.setAttribute('data-theme', themeName);
+            }
+            
+            // Подсветка активной кнопки
+            themeDots.forEach(dot => {
+                dot.classList.toggle('active', dot.dataset.theme === themeName);
+            });
+            saveGame();
+        }
+
+        themeDots.forEach(dot => {
+            dot.addEventListener('click', () => setTheme(dot.dataset.theme));
+        });
+
+        // Инициализация игры при загрузке
+        loadGame();
+
     </script>
 </body>
 </html>
