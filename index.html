@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Анализатор булевых функций — Дискретная математика</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-base: #0b0f19;
+      --bg-surface: rgba(17, 24, 39, 0.82);
+      --bg-surface-solid: #111827;
+      --bg-elevated: rgba(30, 41, 59, 0.72);
+      --bg-input: rgba(10, 15, 28, 0.75);
+      --border-color: rgba(148, 163, 184, 0.16);
+      --border-focus: #6366f1;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-2: #06b6d4;
+      --accent-glow: rgba(99, 102, 241, 0.28);
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-text: #34d399;
+      --success-border: rgba(16, 185, 129, 0.35);
+      --danger-bg: rgba(244, 63, 94, 0.14);
+      --danger-text: #fb7185;
+      --danger-border: rgba(244, 63, 94, 0.35);
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-text: #fbbf24;
+      --warn-border: rgba(245, 158, 11, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg-base: #f1f5f9;
+      --bg-surface: rgba(255, 255, 255, 0.92);
+      --bg-surface-solid: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-input: #f8fafc;
+      --border-color: rgba(15, 23, 42, 0.11);
+      --border-focus: #4f46e5;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #4f46e5;
+      --accent-2: #0284c7;
+      --accent-glow: rgba(79, 70, 229, 0.18);
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --success-text: #059669;
+      --success-border: rgba(16, 185, 129, 0.35);
+      --danger-bg: rgba(244, 63, 94, 0.1);
+      --danger-text: #e11d48;
+      --danger-border: rgba(244, 63, 94, 0.3);
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-text: #d97706;
+      --warn-border: rgba(245, 158, 11, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      transition: background-color 0.22s ease, border-color 0.22s ease, color 0.18s ease;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    .font-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.25);
+    }
+
+    .theme-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-radius: 0.75rem;
+      outline: none;
+    }
+
+    .theme-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .keypad-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .keypad-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .keypad-btn:active {
+      transform: scale(0.96);
+    }
+
+    .badge-yes {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .badge-no {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    /* Solution visibility transition */
+    .solution-block {
+      overflow: hidden;
+      transition: opacity 0.25s ease;
+    }
+
+    body.hide-solutions .solution-block {
+      display: none !important;
+    }
+
+    body.hide-solutions .solution-placeholder {
+      display: flex !important;
+    }
+
+    .solution-placeholder {
+      display: none;
+    }
+
+    /* Pascal Triangle Cell Highlight */
+    .pascal-diag {
+      background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+      color: #ffffff !important;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.45);
+    }
+
+    /* Subtle grid background */
+    .bg-grid {
+      background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body data-theme="dark" class="bg-grid antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+
+    <!-- Header -->
+    <header class="glass-card rounded-2xl p-4 sm:px-6 sm:py-4 mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shrink-0">
+          <span class="font-math font-extrabold text-lg">f(x)</span>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+            Анализатор булевых функций
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">Дискретная математика</span>
+          </h1>
+          <p class="text-xs sm:text-sm" style="color: var(--text-secondary);">
+            Таблица истинности • СДНФ / СКНФ • Полином Жегалкина • Классы Поста • Фиктивные переменные
+          </p>
+        </div>
+      </div>
+
+      <!-- Global Controls: Show/Hide Solution + Theme Toggle -->
+      <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+        <button id="btn-toggle-solutions" class="px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-lg shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer">
+          <i data-lucide="eye-off" id="icon-toggle-sol" class="w-4 h-4"></i>
+          <span id="text-toggle-sol">Скрыть решение</span>
+        </button>
+
+        <button id="btn-theme-toggle" class="p-2.5 rounded-xl keypad-btn flex items-center justify-center" title="Сменить светлую / тёмную тему">
+          <i data-lucide="sun" id="icon-theme" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Input Workspace Card -->
+    <section class="glass-card rounded-2xl p-5 sm:p-6 mb-6">
+      <!-- Global Variable Configuration Bar (n & Naming Style) -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-5 mb-5 border-b" style="border-color: var(--border-color);">
+        <!-- Number of Variables (n = 1..6) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 mr-1" style="color: var(--text-secondary);">
+            <i data-lucide="hash" class="w-3.5 h-3.5 text-indigo-400"></i> Число переменных (n):
+          </span>
+          <div class="flex items-center gap-1.5" id="n-selector-group">
+            <button type="button" data-n="1" class="n-btn w-9 h-9 rounded-xl keypad-btn text-xs">1</button>
+            <button type="button" data-n="2" class="n-btn w-9 h-9 rounded-xl keypad-btn text-xs">2</button>
+            <button type="button" data-n="3" class="n-btn w-9 h-9 rounded-xl keypad-btn text-xs">3</button>
+            <button type="button" data-n="4" class="n-btn w-9 h-9 rounded-xl keypad-btn text-xs">4</button>
+            <button type="button" data-n="5" class="n-btn w-9 h-9 rounded-xl keypad-btn text-xs">5</button>
+            <button type="button" data-n="6" class="n-btn w-9 h-9 rounded-xl keypad-btn text-xs">6</button>
+          </div>
+          <div class="flex items-center gap-1.5 ml-1">
+            <input
+              type="number"
+              id="input-n-custom"
+              min="1"
+              max="6"
+              value="3"
+              title="Введите число переменных n (от 1 до 6)"
+              class="theme-input w-16 h-9 px-2.5 text-center font-math text-sm font-bold"
+            />
+            <span class="text-xs font-math" style="color: var(--text-muted);">(2ⁿ = <strong id="header-len-info" class="text-cyan-400">8</strong>)</span>
+          </div>
+        </div>
+
+        <!-- Naming Style Toggle: x₁, x₂, ... vs x, y, z, ... -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--text-secondary);">
+            <i data-lucide="type" class="w-3.5 h-3.5 text-cyan-400"></i> Стиль переменных:
+          </span>
+          <div class="inline-flex p-1 rounded-xl border" style="background: var(--bg-input); border-color: var(--border-color);">
+            <button type="button" id="btn-style-indexed" class="px-3.5 py-1.5 rounded-lg text-xs font-math font-semibold transition-all cursor-pointer">
+              x₁, x₂, x₃, …
+            </button>
+            <button type="button" id="btn-style-letters" class="px-3.5 py-1.5 rounded-lg text-xs font-math font-semibold transition-all cursor-pointer">
+              x, y, z, w, …
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Tabs + Presets -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+        <!-- Input Mode Switcher -->
+        <div class="inline-flex p-1 rounded-xl border" style="background: var(--bg-input); border-color: var(--border-color);">
+          <button id="tab-mode-vector" class="mode-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-indigo-600 text-white shadow-sm">
+            <i data-lucide="binary" class="w-4 h-4"></i>
+            <span>Вектор значений (0 и 1)</span>
+          </button>
+          <button id="tab-mode-formula" class="mode-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2" style="color: var(--text-secondary);">
+            <i data-lucide="function-square" class="w-4 h-4"></i>
+            <span>Конструктор формул</span>
+          </button>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium mr-1" style="color: var(--text-secondary);">Примеры:</span>
+          <button data-preset-type="sheffer-imp" class="preset-chip px-2.5 py-1.5 rounded-lg text-xs keypad-btn">Штрих + Импликация</button>
+          <button data-preset-type="median" class="preset-chip px-2.5 py-1.5 rounded-lg text-xs keypad-btn">Голосование (3 пер.)</button>
+          <button data-preset-type="sheffer" class="preset-chip px-2.5 py-1.5 rounded-lg text-xs keypad-btn">Штрих Шеффера</button>
+          <button data-preset-type="fictitious" class="preset-chip px-2.5 py-1.5 rounded-lg text-xs keypad-btn">С фиктивной пер.</button>
+          <button id="btn-random-func" class="px-2.5 py-1.5 rounded-lg text-xs keypad-btn text-indigo-400 flex items-center gap-1">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Случайная
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE A: Vector Input -->
+      <div id="panel-vector" class="space-y-3">
+        <div>
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+            <label for="input-vector" class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+              Вектор значений функции f (<span id="vector-vars-preview" class="font-math text-cyan-400">x, y, z</span>) — длина 2, 4, 8, 16, 32 или 64
+            </label>
+            <span class="text-xs font-math" style="color: var(--text-muted);">
+              Длина: <strong id="vector-len-badge" class="text-indigo-400">8</strong> (n = <strong id="vector-vars-badge" class="text-cyan-400">3</strong>)
+            </span>
+          </div>
+          <input
+            type="text"
+            id="input-vector"
+            value="01101001"
+            maxlength="64"
+            placeholder="Например: 01101001"
+            class="theme-input w-full px-4 py-3 font-math text-base sm:text-lg tracking-[0.18em] font-semibold"
+          />
+        </div>
+        <div id="vector-error" class="hidden text-xs font-medium px-3.5 py-2.5 rounded-xl badge-no flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span></span>
+        </div>
+      </div>
+
+      <!-- MODE B: Visual Formula Constructor -->
+      <div id="panel-formula" class="hidden space-y-4">
+        <div>
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+            <label for="input-formula" class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+              Логическая формула (понимает оба стиля: x₁, x₂, … и x, y, z, w, u, v)
+            </label>
+            <div class="flex items-center gap-2">
+              <button id="btn-formula-backspace" class="px-2.5 py-1 rounded-lg keypad-btn text-xs flex items-center gap-1" title="Удалить последний символ">
+                <i data-lucide="delete" class="w-3.5 h-3.5"></i> Стереть
+              </button>
+              <button id="btn-formula-clear" class="px-2.5 py-1 rounded-lg keypad-btn text-xs text-rose-400 flex items-center gap-1">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i> Очистить
+              </button>
+            </div>
+          </div>
+          <input
+            type="text"
+            id="input-formula"
+            value="(x → y) ⊕ (y ↑ z)"
+            placeholder="Введите формулу или используйте кнопки ниже..."
+            class="theme-input w-full px-4 py-3 font-math text-base sm:text-lg font-semibold"
+          />
+        </div>
+
+        <!-- Visual Logic Keypad -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 p-3.5 rounded-xl border" style="background: var(--bg-input); border-color: var(--border-color);">
+          <!-- Dynamic Variables & Constants -->
+          <div class="lg:col-span-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Переменные (n = <span id="keypad-n-label">3</span>) и константы</span>
+            </div>
+            <div id="dynamic-var-keypad" class="flex flex-wrap gap-1.5">
+              <!-- Populated dynamically based on n and varStyle -->
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-insert="(" class="keypad-btn py-1.5 text-sm">( Открыть</button>
+              <button type="button" data-insert=")" class="keypad-btn py-1.5 text-sm">) Закрыть</button>
+            </div>
+          </div>
+
+          <!-- Logical Operators -->
+          <div class="lg:col-span-8 space-y-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Логические операции (в порядке приоритета)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button type="button" data-insert="¬" class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between">
+                <span class="text-indigo-400 text-base">¬</span>
+                <span class="font-sans font-normal opacity-80">Отрицание</span>
+              </button>
+              <button type="button" data-insert=" ∧ " class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between">
+                <span class="text-indigo-400 text-base">∧</span>
+                <span class="font-sans font-normal opacity-80">И (AND)</span>
+              </button>
+              <button type="button" data-insert=" ∨ " class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between">
+                <span class="text-indigo-400 text-base">∨</span>
+                <span class="font-sans font-normal opacity-80">ИЛИ (OR)</span>
+              </button>
+              <button type="button" data-insert=" ⊕ " class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between">
+                <span class="text-indigo-400 text-base">⊕</span>
+                <span class="font-sans font-normal opacity-80">XOR (mod 2)</span>
+              </button>
+              <button type="button" data-insert=" → " class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between">
+                <span class="text-emerald-400 text-base">→</span>
+                <span class="font-sans font-normal opacity-80">Импликация</span>
+              </button>
+              <button type="button" data-insert=" ↔ " class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between">
+                <span class="text-emerald-400 text-base">↔</span>
+                <span class="font-sans font-normal opacity-80">Эквивал.</span>
+              </button>
+              <button type="button" data-insert=" ↑ " class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between border-rose-500/30">
+                <span class="text-rose-400 text-base">↑</span>
+                <span class="font-sans font-normal opacity-90">Штрих Шефф.</span>
+              </button>
+              <button type="button" data-insert=" ↓ " class="keypad-btn py-2 px-2.5 text-xs flex items-center justify-between border-amber-500/30">
+                <span class="text-amber-400 text-base">↓</span>
+                <span class="font-sans font-normal opacity-90">Стрелка Пирса</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs" style="color: var(--text-muted);">
+          <span>Поддерживаются также текстовые алиасы: <code class="font-math">! ~ &amp; * | + ^ -> &lt;-> NAND NOR</code></span>
+          <span id="parsed-vars-info" class="font-math text-indigo-400"></span>
+        </div>
+
+        <div id="formula-error" class="hidden text-xs font-medium px-3.5 py-2.5 rounded-xl badge-no flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+          <span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Summary Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="glass-card rounded-xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Вектор функции</div>
+        <div id="summary-vector" class="font-math font-bold text-sm sm:text-base mt-1 truncate text-indigo-400">01101001</div>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Вес функции (единиц)</div>
+        <div id="summary-weight" class="font-math font-bold text-sm sm:text-base mt-1">4 из 8</div>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Существенные пер.</div>
+        <div id="summary-essential" class="font-math font-bold text-sm sm:text-base mt-1 text-emerald-400">x, y, z</div>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Функция Шеффера</div>
+        <div id="summary-sheffer" class="font-bold text-sm sm:text-base mt-1">Нет (не полна)</div>
+      </div>
+    </section>
+
+    <!-- Main Analytical Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (5 cols): Interactive Truth Table -->
+      <div class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="table" class="w-5 h-5 text-indigo-400"></i>
+              Таблица истинности
+            </h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);">
+              Нажмите на любое значение в столбце <strong class="text-indigo-400 font-math">f</strong>, чтобы инвертировать его
+            </p>
+          </div>
+          <button id="btn-copy-vector" class="px-2.5 py-1.5 rounded-lg keypad-btn text-xs flex items-center gap-1.5" title="Скопировать вектор">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Вектор
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border" style="border-color: var(--border-color);">
+          <table class="w-full text-center border-collapse font-math text-xs sm:text-sm" id="truth-table">
+            <!-- Rendered by JS -->
+          </table>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (7 cols): All Analytical Results & Step-by-Step Solutions -->
+      <div class="lg:col-span-7 flex flex-col gap-6">
+
+        <!-- 1. Zhegalkin Polynomial (ANF) -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="sigma" class="w-5 h-5 text-cyan-400"></i>
+              Полином Жегалкина (АНФ)
+            </h2>
+            <button data-copy-target="result-zhegalkin" class="copy-res-btn px-2.5 py-1.5 rounded-lg keypad-btn text-xs flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Копировать
+            </button>
+          </div>
+
+          <!-- Final Result Box -->
+          <div class="p-4 rounded-xl border mb-4" style="background: var(--bg-input); border-color: var(--border-color);">
+            <div class="text-[11px] font-semibold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Итоговый полином:</div>
+            <div id="result-zhegalkin" class="font-math text-base sm:text-lg font-bold text-cyan-400 break-words">
+              x ⊕ y ⊕ z
+            </div>
+          </div>
+
+          <!-- Hidden Solution Placeholder -->
+          <div class="solution-placeholder items-center justify-between p-3.5 rounded-xl border border-dashed text-xs" style="border-color: var(--border-color); color: var(--text-secondary);">
+            <span>Пошаговое построение полинома Жегалкина скрыто</span>
+            <button onclick="toggleSolutions()" class="text-indigo-400 font-semibold hover:underline">Показать</button>
+          </div>
+
+          <!-- Step-by-Step Derivation -->
+          <div class="solution-block space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Ход вычисления:</span>
+              <div class="inline-flex p-0.5 rounded-lg border" style="background: var(--bg-input); border-color: var(--border-color);">
+                <button id="btn-zheg-pascal" class="px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white">Треугольник Паскаля</button>
+                <button id="btn-zheg-coeff" class="px-3 py-1 rounded-md text-xs font-semibold" style="color: var(--text-secondary);">Неопредел. коэффициенты</button>
+              </div>
+            </div>
+
+            <!-- Method 1: Pascal's Triangle -->
+            <div id="zheg-method-pascal" class="space-y-3">
+              <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                Выписываем вектор значений функции в верхнюю строку. Каждая следующая строка получается попарным сложением по модулю 2 (<code class="font-math">a ⊕ b</code>) соседних элементов предыдущей строки. <strong>Левая диагональ</strong> (выделена цветом) даёт коэффициенты полинома Жегалкина в порядке возрастания наборов:
+              </p>
+              <div id="pascal-triangle-view" class="overflow-x-auto p-3.5 rounded-xl border font-math text-xs sm:text-sm" style="background: var(--bg-input); border-color: var(--border-color);">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+
+            <!-- Method 2: Undetermined Coefficients -->
+            <div id="zheg-method-coeff" class="hidden space-y-3">
+              <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                Подставляем двоичные наборы в общий вид полинома Жегалкина и последовательно находим коэффициенты <code class="font-math">a<sub>i</sub> ∈ {0, 1}</code> из уравнений по модулю 2:
+              </p>
+              <div id="coeff-system-view" class="overflow-x-auto p-3.5 rounded-xl border font-math text-xs space-y-1.5 max-h-72 overflow-y-auto" style="background: var(--bg-input); border-color: var(--border-color);">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Post's Classes (T0, T1, S, M, L) -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
+              Принадлежность классам Поста
+            </h2>
+            <div id="post-completeness-badge" class="px-3 py-1 rounded-full text-xs font-bold badge-no">
+              Система {f} неполна
+            </div>
+          </div>
+
+          <!-- 5 Summary Cards -->
+          <div class="grid grid-cols-5 gap-2 mb-4" id="post-summary-grid">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Hidden Solution Placeholder -->
+          <div class="solution-placeholder items-center justify-between p-3.5 rounded-xl border border-dashed text-xs" style="border-color: var(--border-color); color: var(--text-secondary);">
+            <span>Обоснование и контрпримеры для классов T₀, T₁, S, M, L скрыты</span>
+            <button onclick="toggleSolutions()" class="text-indigo-400 font-semibold hover:underline">Показать</button>
+          </div>
+
+          <!-- Detailed Proofs for Each Class -->
+          <div id="post-proofs-list" class="solution-block space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- 3. SDNF & SKNF -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <i data-lucide="braces" class="w-5 h-5 text-indigo-400"></i>
+            Совершенные нормальные формы (СДНФ и СКНФ)
+          </h2>
+
+          <!-- SDNF -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">СДНФ (по единичным наборам f = 1)</span>
+              <button data-copy-target="result-sdnf" class="copy-res-btn px-2 py-1 rounded-lg keypad-btn text-xs flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i> Копировать
+              </button>
+            </div>
+            <div id="result-sdnf" class="p-3.5 rounded-xl border font-math text-xs sm:text-sm leading-relaxed break-words" style="background: var(--bg-input); border-color: var(--border-color);"></div>
+            <div id="step-sdnf" class="solution-block text-xs leading-relaxed p-3 rounded-xl border" style="background: var(--bg-elevated); border-color: var(--border-color); color: var(--text-secondary);"></div>
+          </div>
+
+          <!-- SKNF -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-400">СКНФ (по нулевым наборам f = 0)</span>
+              <button data-copy-target="result-sknf" class="copy-res-btn px-2 py-1 rounded-lg keypad-btn text-xs flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i> Копировать
+              </button>
+            </div>
+            <div id="result-sknf" class="p-3.5 rounded-xl border font-math text-xs sm:text-sm leading-relaxed break-words" style="background: var(--bg-input); border-color: var(--border-color);"></div>
+            <div id="step-sknf" class="solution-block text-xs leading-relaxed p-3 rounded-xl border" style="background: var(--bg-elevated); border-color: var(--border-color); color: var(--text-secondary);"></div>
+          </div>
+
+          <div class="solution-placeholder items-center justify-between p-3 rounded-xl border border-dashed text-xs" style="border-color: var(--border-color); color: var(--text-secondary);">
+            <span>Пояснения по составлению конституент СДНФ и СКНФ скрыты</span>
+            <button onclick="toggleSolutions()" class="text-indigo-400 font-semibold hover:underline">Показать</button>
+          </div>
+        </section>
+
+        <!-- 4. Essential & Fictitious Variables -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6">
+          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2 mb-3">
+            <i data-lucide="git-branch" class="w-5 h-5 text-amber-400"></i>
+            Существенные и фиктивные переменные
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div class="p-3.5 rounded-xl border" style="background: var(--bg-input); border-color: var(--border-color);">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1">Существенные переменные</div>
+              <div id="res-essential-vars" class="font-math font-bold text-sm sm:text-base">x, y, z</div>
+            </div>
+            <div class="p-3.5 rounded-xl border" style="background: var(--bg-input); border-color: var(--border-color);">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-400 mb-1">Фиктивные переменные</div>
+              <div id="res-fictitious-vars" class="font-math font-bold text-sm sm:text-base">Нет</div>
+            </div>
+          </div>
+
+          <div class="solution-placeholder items-center justify-between p-3.5 rounded-xl border border-dashed text-xs" style="border-color: var(--border-color); color: var(--text-secondary);">
+            <span>Проверка соседних наборов для каждой переменной скрыта</span>
+            <button onclick="toggleSolutions()" class="text-indigo-400 font-semibold hover:underline">Показать</button>
+          </div>
+
+          <div id="vars-proof-list" class="solution-block space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // =========================================================
+    // 1. GLOBAL STATE & VARIABLE NAMING HELPERS
+    // =========================================================
+    const SUBSCRIPT_DIGITS = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+    const LETTER_VARS = ['x', 'y', 'z', 'w', 'u', 'v', 'a', 'b', 'c', 'd'];
+
+    function toSubscript(num) {
+      return String(num).split('').map(d => SUBSCRIPT_DIGITS[parseInt(d, 10)] || d).join('');
+    }
+
+    function normalizeSubscripts(str) {
+      return str.replace(/[₀₁₂₃₄₅₆₇₈₉]/g, ch => String(SUBSCRIPT_DIGITS.indexOf(ch)));
+    }
+
+    function generateVarNames(n, style) {
+      if (style === 'indexed') {
+        return Array.from({ length: n }, (_, i) => `x${toSubscript(i + 1)}`);
+      }
+      return Array.from({ length: n }, (_, i) => LETTER_VARS[i] || `x${toSubscript(i + 1)}`);
+    }
+
+    // Map any user-typed variable token (e.g., x1, x₁, y, w) to canonical slot index 0..5
+    function resolveVariableSlot(rawName, currentStyle) {
+      const norm = normalizeSubscripts(rawName);
+      // Check indexed form: x1, x2, ... x6
+      const idxMatch = /^x([1-9]\d*)$/i.exec(norm);
+      if (idxMatch) {
+        const idx = parseInt(idxMatch[1], 10) - 1;
+        if (idx >= 0 && idx < 6) return idx;
+      }
+      // Check letter form: x, y, z, w, u, v
+      const lower = norm.toLowerCase();
+      const letterIdx = LETTER_VARS.indexOf(lower);
+      if (letterIdx !== -1 && letterIdx < 6) {
+        return letterIdx;
+      }
+      return -1;
+    }
+
+    const appState = {
+      mode: 'vector', // 'vector' | 'formula'
+      varStyle: 'indexed', // 'indexed' (x₁, x₂, ...) | 'letters' (x, y, z, w, u, v)
+      n: 3,
+      varNames: ['x₁', 'x₂', 'x₃'],
+      vector: [0, 1, 1, 0, 1, 0, 0, 1],
+      formulaText: '(x₁ → x₂) ⊕ (x₂ ↑ x₃)',
+      subExpressions: [], // [{ label, node, values }] when parsed from formula
+      zhegMethod: 'pascal', // 'pascal' | 'coeff'
+      solutionsVisible: true
+    };
+
+    const DEFAULT_VARS = ['x', 'y', 'z', 'w', 'v'];
+
+    // =========================================================
+    // 2. TOAST HELPER
+    // =========================================================
+    function showToast(msg, icon = 'check-circle') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card text-xs sm:text-sm font-medium shadow-xl border-indigo-500/40';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 text-indigo-400 shrink-0"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    function copyText(text, successMsg = 'Скопировано в буфер обмена!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(successMsg);
+    }
+
+    // =========================================================
+    // 3. BOOLEAN FORMULA TOKENIZER, PARSER (AST) & EVALUATOR
+    // =========================================================
+    function tokenizeFormula(input) {
+      const tokens = [];
+      let i = 0;
+      const str = normalizeSubscripts(input.trim());
+
+      while (i < str.length) {
+        const ch = str[i];
+
+        if (/\s/.test(ch)) {
+          i++;
+          continue;
+        }
+
+        // Parentheses
+        if (ch === '(') { tokens.push({ type: 'LPAREN', value: '(' }); i++; continue; }
+        if (ch === ')') { tokens.push({ type: 'RPAREN', value: ')' }); i++; continue; }
+
+        // Constants
+        if (ch === '0' || ch === '1') {
+          tokens.push({ type: 'CONST', value: parseInt(ch, 10) });
+          i++;
+          continue;
+        }
+
+        // Multi-char operators
+        if (str.slice(i, i + 3) === '<->' || str.slice(i, i + 3) === '<=>') {
+          tokens.push({ type: 'OP', op: 'EQUIV', symbol: '↔' });
+          i += 3;
+          continue;
+        }
+        if (str.slice(i, i + 2) === '->' || str.slice(i, i + 2) === '=>') {
+          tokens.push({ type: 'OP', op: 'IMPL', symbol: '→' });
+          i += 2;
+          continue;
+        }
+
+        // Word operators / indexed or letter variables
+        if (/[a-zA-Z]/.test(ch)) {
+          let word = '';
+          while (i < str.length && /[a-zA-Z0-9_]/.test(str[i])) {
+            word += str[i++];
+          }
+          const upper = word.toUpperCase();
+          if (upper === 'NOT') { tokens.push({ type: 'OP', op: 'NOT', symbol: '¬' }); continue; }
+          if (upper === 'AND') { tokens.push({ type: 'OP', op: 'AND', symbol: '∧' }); continue; }
+          if (upper === 'OR') { tokens.push({ type: 'OP', op: 'OR', symbol: '∨' }); continue; }
+          if (upper === 'XOR') { tokens.push({ type: 'OP', op: 'XOR', symbol: '⊕' }); continue; }
+          if (upper === 'NAND' || upper === 'SHEFFER') { tokens.push({ type: 'OP', op: 'NAND', symbol: '↑' }); continue; }
+          if (upper === 'NOR' || upper === 'PIERCE') { tokens.push({ type: 'OP', op: 'NOR', symbol: '↓' }); continue; }
+          if (upper === 'IMP' || upper === 'IMPL') { tokens.push({ type: 'OP', op: 'IMPL', symbol: '→' }); continue; }
+          if (upper === 'EQ' || upper === 'EQUIV') { tokens.push({ type: 'OP', op: 'EQUIV', symbol: '↔' }); continue; }
+
+          // If single-letter chain like "xy" (implicit AND), excluding indexed variables like x1, x2
+          if (word.length > 1 && /^[a-zA-Z]+$/.test(word) && !/^x\d+$/i.test(word)) {
+            for (let k = 0; k < word.length; k++) {
+              tokens.push({ type: 'VAR', name: word[k] });
+              if (k < word.length - 1) {
+                tokens.push({ type: 'OP', op: 'AND', symbol: '∧' });
+              }
+            }
+            continue;
+          }
+
+          tokens.push({ type: 'VAR', name: word });
+          continue;
+        }
+
+        // Symbolic Operators
+        if (ch === '¬' || ch === '!' || ch === '~') {
+          tokens.push({ type: 'OP', op: 'NOT', symbol: '¬' }); i++; continue;
+        }
+        if (ch === '∧' || ch === '&' || ch === '*' || ch === '·') {
+          tokens.push({ type: 'OP', op: 'AND', symbol: '∧' }); i++; continue;
+        }
+        if (ch === '∨' || ch === '+' || ch === '|') {
+          tokens.push({ type: 'OP', op: 'OR', symbol: '∨' }); i++; continue;
+        }
+        if (ch === '⊕' || ch === '^') {
+          tokens.push({ type: 'OP', op: 'XOR', symbol: '⊕' }); i++; continue;
+        }
+        if (ch === '→' || ch === '⊃') {
+          tokens.push({ type: 'OP', op: 'IMPL', symbol: '→' }); i++; continue;
+        }
+        if (ch === '↔' || ch === '≡') {
+          tokens.push({ type: 'OP', op: 'EQUIV', symbol: '↔' }); i++; continue;
+        }
+        if (ch === '↑' || ch === '/') {
+          tokens.push({ type: 'OP', op: 'NAND', symbol: '↑' }); i++; continue;
+        }
+        if (ch === '↓') {
+          tokens.push({ type: 'OP', op: 'NOR', symbol: '↓' }); i++; continue;
+        }
+
+        throw new Error(`Неизвестный символ «${ch}» на позиции ${i + 1}`);
+      }
+
+      if (tokens.length === 0) {
+        throw new Error('Введите логическую формулу');
+      }
+
+      // Insert implicit AND between ) ( or VAR ( or ) VAR or CONST VAR
+      const normalized = [];
+      for (let j = 0; j < tokens.length; j++) {
+        const curr = tokens[j];
+        normalized.push(curr);
+        const next = tokens[j + 1];
+        if (!next) continue;
+        const currIsVal = curr.type === 'VAR' || curr.type === 'CONST' || curr.type === 'RPAREN';
+        const nextIsStart = next.type === 'VAR' || next.type === 'CONST' || next.type === 'LPAREN' || (next.type === 'OP' && next.op === 'NOT');
+        if (currIsVal && nextIsStart) {
+          normalized.push({ type: 'OP', op: 'AND', symbol: '∧' });
+        }
+      }
+
+      return normalized;
+    }
+
+    // Recursive Descent Parser with Standard Precedence:
+    // 1. NOT (¬)
+    // 2. AND (∧)
+    // 3. NAND (↑) & NOR (↓)
+    // 4. OR (∨) & XOR (⊕)
+    // 5. IMPL (→)
+    // 6. EQUIV (↔)
+    function parseFormulaToAST(tokens) {
+      let pos = 0;
+
+      function peek() { return tokens[pos]; }
+      function consume() { return tokens[pos++]; }
+
+      function parseEquiv() {
+        let node = parseImpl();
+        while (peek() && peek().type === 'OP' && peek().op === 'EQUIV') {
+          const op = consume();
+          const right = parseImpl();
+          node = { type: 'BIN', op: op.op, symbol: op.symbol, left: node, right };
+        }
+        return node;
+      }
+
+      function parseImpl() {
+        let node = parseOrXor();
+        if (peek() && peek().type === 'OP' && peek().op === 'IMPL') {
+          const op = consume();
+          const right = parseImpl(); // Right-associative
+          node = { type: 'BIN', op: op.op, symbol: op.symbol, left: node, right };
+        }
+        return node;
+      }
+
+      function parseOrXor() {
+        let node = parseShefferPeirce();
+        while (peek() && peek().type === 'OP' && (peek().op === 'OR' || peek().op === 'XOR')) {
+          const op = consume();
+          const right = parseShefferPeirce();
+          node = { type: 'BIN', op: op.op, symbol: op.symbol, left: node, right };
+        }
+        return node;
+      }
+
+      function parseShefferPeirce() {
+        let node = parseAnd();
+        while (peek() && peek().type === 'OP' && (peek().op === 'NAND' || peek().op === 'NOR')) {
+          const op = consume();
+          const right = parseAnd();
+          node = { type: 'BIN', op: op.op, symbol: op.symbol, left: node, right };
+        }
+        return node;
+      }
+
+      function parseAnd() {
+        let node = parseUnary();
+        while (peek() && peek().type === 'OP' && peek().op === 'AND') {
+          const op = consume();
+          const right = parseUnary();
+          node = { type: 'BIN', op: op.op, symbol: op.symbol, left: node, right };
+        }
+        return node;
+      }
+
+      function parseUnary() {
+        if (peek() && peek().type === 'OP' && peek().op === 'NOT') {
+          const op = consume();
+          const operand = parseUnary();
+          return { type: 'UNARY', op: 'NOT', symbol: op.symbol, operand };
+        }
+        return parsePrimary();
+      }
+
+      function parsePrimary() {
+        const tok = peek();
+        if (!tok) {
+          throw new Error('Неожиданный конец формулы — ожидалась переменная или скобка');
+        }
+        if (tok.type === 'CONST') {
+          consume();
+          return { type: 'CONST', value: tok.value };
+        }
+        if (tok.type === 'VAR') {
+          consume();
+          return { type: 'VAR', name: tok.name };
+        }
+        if (tok.type === 'LPAREN') {
+          consume();
+          const expr = parseEquiv();
+          if (!peek() || peek().type !== 'RPAREN') {
+            throw new Error('Незакрытая скобка «(» в формуле');
+          }
+          consume();
+          return expr;
+        }
+        throw new Error(`Неожиданный токен «${tok.value || tok.symbol}»`);
+      }
+
+      const ast = parseEquiv();
+      if (pos < tokens.length) {
+        const extra = tokens[pos];
+        throw new Error(`Лишний символ «${extra.value || extra.symbol}» в формуле`);
+      }
+      return ast;
+    }
+
+    function collectVariables(ast, set = new Set()) {
+      if (!ast) return set;
+      if (ast.type === 'VAR') set.add(ast.name);
+      if (ast.type === 'UNARY') collectVariables(ast.operand, set);
+      if (ast.type === 'BIN') {
+        collectVariables(ast.left, set);
+        collectVariables(ast.right, set);
+      }
+      return set;
+    }
+
+    function formatVarDisplay(rawName) {
+      const slot = resolveVariableSlot(rawName, appState.varStyle);
+      if (slot !== -1) {
+        return generateVarNames(slot + 1, appState.varStyle)[slot];
+      }
+      return rawName;
+    }
+
+    function astToString(node, isRoot = true) {
+      if (node.type === 'CONST') return String(node.value);
+      if (node.type === 'VAR') return formatVarDisplay(node.name);
+      if (node.type === 'UNARY') {
+        const inner = astToString(node.operand, false);
+        return `¬${inner}`;
+      }
+      if (node.type === 'BIN') {
+        const str = `${astToString(node.left, false)} ${node.symbol} ${astToString(node.right, false)}`;
+        return isRoot ? str : `(${str})`;
+      }
+      return '';
+    }
+
+    function evalAST(node, env) {
+      if (node.type === 'CONST') return node.value;
+      if (node.type === 'VAR') {
+        if (Object.prototype.hasOwnProperty.call(env, node.name)) {
+          return env[node.name];
+        }
+        const slot = resolveVariableSlot(node.name, appState.varStyle);
+        return slot !== -1 && env.__slots ? (env.__slots[slot] || 0) : 0;
+      }
+      if (node.type === 'UNARY') {
+        return evalAST(node.operand, env) ? 0 : 1;
+      }
+      if (node.type === 'BIN') {
+        const a = evalAST(node.left, env);
+        const b = evalAST(node.right, env);
+        switch (node.op) {
+          case 'AND': return (a & b);
+          case 'OR': return (a | b);
+          case 'XOR': return (a ^ b);
+          case 'IMPL': return (!a | b) ? 1 : 0;
+          case 'EQUIV': return (a === b) ? 1 : 0;
+          case 'NAND': return (a & b) ? 0 : 1;
+          case 'NOR': return (a | b) ? 0 : 1;
+        }
+      }
+      return 0;
+    }
+
+    // Collect intermediate sub-expressions for Truth Table columns
+    function collectSubExpressions(node, list = [], seen = new Set()) {
+      if (!node || node.type === 'CONST' || node.type === 'VAR') return list;
+      if (node.type === 'UNARY') {
+        collectSubExpressions(node.operand, list, seen);
+      } else if (node.type === 'BIN') {
+        collectSubExpressions(node.left, list, seen);
+        collectSubExpressions(node.right, list, seen);
+      }
+      const label = astToString(node, true);
+      if (!seen.has(label)) {
+        seen.add(label);
+        list.push({ label, node });
+      }
+      return list;
+    }
+
+    // =========================================================
+    // 4. DISCRETE MATH ALGORITHMS
+    // =========================================================
+
+    // Convert row index to binary array of length n
+    function rowToBits(rowIndex, n) {
+      const bits = [];
+      for (let i = n - 1; i >= 0; i--) {
+        bits.push((rowIndex >> i) & 1);
+      }
+      return bits;
+    }
+
+    // A. Essential & Fictitious Variables
+    function analyzeVariables(vector, n, varNames) {
+      const essential = [];
+      const fictitious = [];
+      const proofs = [];
+
+      for (let vIdx = 0; vIdx < n; vIdx++) {
+        const bitPos = n - 1 - vIdx;
+        const step = 1 << bitPos;
+        let witnessPair = null;
+
+        for (let r = 0; r < vector.length; r++) {
+          if ((r & step) === 0) {
+            const r1 = r | step;
+            if (vector[r] !== vector[r1]) {
+              witnessPair = {
+                tuple0: rowToBits(r, n).join(''),
+                val0: vector[r],
+                tuple1: rowToBits(r1, n).join(''),
+                val1: vector[r1]
+              };
+              break;
+            }
+          }
+        }
+
+        if (witnessPair) {
+          essential.push(varNames[vIdx]);
+          proofs.push({
+            varName: varNames[vIdx],
+            isEssential: true,
+            detail: `Существенная: на соседних наборах f(${witnessPair.tuple0}) = ${witnessPair.val0} ≠ f(${witnessPair.tuple1}) = ${witnessPair.val1}.`
+          });
+        } else {
+          fictitious.push(varNames[vIdx]);
+          proofs.push({
+            varName: varNames[vIdx],
+            isEssential: false,
+            detail: `Фиктивная: на всех парах соседних наборов при изменении ${varNames[vIdx]} значение функции не меняется.`
+          });
+        }
+      }
+
+      return { essential, fictitious, proofs };
+    }
+
+    // B. SDNF & SKNF
+    function computeNormalForms(vector, n, varNames) {
+      const sdnfTerms = [];
+      const sdnfSteps = [];
+      const sknfTerms = [];
+      const sknfSteps = [];
+
+      for (let r = 0; r < vector.length; r++) {
+        const bits = rowToBits(r, n);
+        const tupleStr = bits.join('');
+
+        if (vector[r] === 1) {
+          const literals = bits.map((b, idx) => (b === 1 ? varNames[idx] : `¬${varNames[idx]}`));
+          const term = literals.length > 1 ? `(${literals.join(' ∧ ')})` : literals[0];
+          sdnfTerms.push(term);
+          sdnfSteps.push(`Набор (${tupleStr}) → конституента единицы: ${term}`);
+        } else {
+          const literals = bits.map((b, idx) => (b === 0 ? varNames[idx] : `¬${varNames[idx]}`));
+          const term = literals.length > 1 ? `(${literals.join(' ∨ ')})` : literals[0];
+          sknfTerms.push(term);
+          sknfSteps.push(`Набор (${tupleStr}) → конституента нуля: ${term}`);
+        }
+      }
+
+      return {
+        sdnf: sdnfTerms.length ? sdnfTerms.join(' ∨ ') : 'Не существует (функция тождественно равна 0)',
+        sdnfSteps,
+        sknf: sknfTerms.length ? sknfTerms.join(' ∧ ') : 'Не существует (функция тождественно равна 1)',
+        sknfSteps
+      };
+    }
+
+    // C. Zhegalkin Polynomial (Pascal Triangle + Undetermined Coefficients)
+    function computeZhegalkin(vector, n, varNames) {
+      const len = vector.length;
+      const triangle = [vector.slice()];
+
+      for (let row = 1; row < len; row++) {
+        const prev = triangle[row - 1];
+        const next = [];
+        for (let col = 0; col < prev.length - 1; col++) {
+          next.push(prev[col] ^ prev[col + 1]);
+        }
+        triangle.push(next);
+      }
+
+      // Left diagonal of Pascal's triangle gives ANF coefficients
+      const coeffs = triangle.map(row => row[0]);
+
+      const terms = [];
+      const coeffEquations = [];
+
+      for (let mask = 0; mask < len; mask++) {
+        const bits = rowToBits(mask, n);
+        const activeVars = [];
+        for (let i = 0; i < n; i++) {
+          if (bits[i] === 1) activeVars.push(varNames[i]);
+        }
+        const monomialName = activeVars.length === 0 ? '1' : activeVars.join('');
+
+        if (coeffs[mask] === 1) {
+          terms.push(monomialName);
+        }
+
+        // Build equation explanation for Undetermined Coefficients method
+        const subTerms = [];
+        for (let sub = 0; sub <= mask; sub++) {
+          if ((sub & mask) === sub) {
+            const subBits = rowToBits(sub, n);
+            const subVars = [];
+            for (let i = 0; i < n; i++) {
+              if (subBits[i] === 1) subVars.push(varNames[i]);
+            }
+            const coeffLabel = subVars.length === 0 ? 'a₀' : `a_${subVars.join('')}`;
+            subTerms.push(coeffLabel);
+          }
+        }
+        const targetCoeffLabel = activeVars.length === 0 ? 'a₀' : `a_${activeVars.join('')}`;
+        coeffEquations.push({
+          tuple: bits.join(''),
+          fVal: vector[mask],
+          lhs: subTerms.join(' ⊕ '),
+          solved: `${targetCoeffLabel} = ${coeffs[mask]}`
+        });
+      }
+
+      const polynomial = terms.length > 0 ? terms.join(' ⊕ ') : '0';
+
+      return {
+        polynomial,
+        coeffs,
+        triangle,
+        coeffEquations
+      };
+    }
+
+    // D. Post's 5 Closed Classes (T0, T1, S, M, L)
+    function analyzePostClasses(vector, n, varNames, zhegalkin) {
+      const len = vector.length;
+
+      // 1. T0: f(0, 0, ..., 0) === 0
+      const isT0 = vector[0] === 0;
+      const proofT0 = isT0
+        ? `f(${'0'.repeat(n)}) = 0 — функция сохраняет константу 0.`
+        : `f(${'0'.repeat(n)}) = 1 ≠ 0 — функция не сохраняет константу 0.`;
+
+      // 2. T1: f(1, 1, ..., 1) === 1
+      const isT1 = vector[len - 1] === 1;
+      const proofT1 = isT1
+        ? `f(${'1'.repeat(n)}) = 1 — функция сохраняет константу 1.`
+        : `f(${'1'.repeat(n)}) = 0 ≠ 1 — функция не сохраняет константу 1.`;
+
+      // 3. S (Self-dual): for all x, f(x) != f(!x)
+      let isS = true;
+      let sCounterExample = null;
+      for (let r = 0; r < len / 2; r++) {
+        const opp = len - 1 - r;
+        if (vector[r] === vector[opp]) {
+          isS = false;
+          sCounterExample = {
+            a: rowToBits(r, n).join(''),
+            b: rowToBits(opp, n).join(''),
+            val: vector[r]
+          };
+          break;
+        }
+      }
+      const proofS = isS
+        ? `На всех противоположных наборах α и ¬α значения функции противоположны: f(¬α) = ¬f(α).`
+        : `На противоположных наборах α = (${sCounterExample.a}) и ¬α = (${sCounterExample.b}) значения совпадают: f(${sCounterExample.a}) = f(${sCounterExample.b}) = ${sCounterExample.val}.`;
+
+      // 4. M (Monotonic): for all a <= b (bitwise), f(a) <= f(b)
+      let isM = true;
+      let mCounterExample = null;
+      outerM: for (let a = 0; a < len; a++) {
+        for (let b = a + 1; b < len; b++) {
+          // a <= b bitwise iff (a & b) === a
+          if ((a & b) === a && vector[a] > vector[b]) {
+            isM = false;
+            mCounterExample = {
+              a: rowToBits(a, n).join(''),
+              b: rowToBits(b, n).join(''),
+              va: vector[a],
+              vb: vector[b]
+            };
+            break outerM;
+          }
+        }
+      }
+      const proofM = isM
+        ? `Для любых наборов α ≤ β выполняется условие f(α) ≤ f(β) — монотонность не нарушается.`
+        : `Нарушение монотонности: набор α = (${mCounterExample.a}) ≤ β = (${mCounterExample.b}), но f(${mCounterExample.a}) = ${mCounterExample.va} > f(${mCounterExample.b}) = ${mCounterExample.vb}.`;
+
+      // 5. L (Linear): Zhegalkin polynomial has no terms of degree >= 2
+      const nonlinearTerms = [];
+      for (let mask = 0; mask < len; mask++) {
+        if (zhegalkin.coeffs[mask] === 1) {
+          const bits = rowToBits(mask, n);
+          const deg = bits.reduce((acc, b) => acc + b, 0);
+          if (deg >= 2) {
+            const vars = [];
+            for (let i = 0; i < n; i++) if (bits[i] === 1) vars.push(varNames[i]);
+            nonlinearTerms.push(vars.join(''));
+          }
+        }
+      }
+      const isL = nonlinearTerms.length === 0;
+      const proofL = isL
+        ? `Полином Жегалкина (${zhegalkin.polynomial}) не содержит произведений переменных (степень ≤ 1).`
+        : `Полином Жегалкина содержит нелинейные слагаемые степени ≥ 2: ${nonlinearTerms.join(', ')}.`;
+
+      const isSheffer = !isT0 && !isT1 && !isS && !isM && !isL;
+
+      return {
+        classes: [
+          { id: 'T0', label: 'T₀', title: 'Сохраняющие 0', belongs: isT0, proof: proofT0 },
+          { id: 'T1', label: 'T₁', title: 'Сохраняющие 1', belongs: isT1, proof: proofT1 },
+          { id: 'S',  label: 'S',  title: 'Самодвойственные', belongs: isS, proof: proofS },
+          { id: 'M',  label: 'M',  title: 'Монотонные', belongs: isM, proof: proofM },
+          { id: 'L',  label: 'L',  title: 'Линейные', belongs: isL, proof: proofL }
+        ],
+        isSheffer
+      };
+    }
+
+    // =========================================================
+    // 5. UI RENDERING & RECALCULATION PIPELINE
+    // =========================================================
+    function renderVariableKeypad() {
+      const container = document.getElementById('dynamic-var-keypad');
+      const vars = generateVarNames(appState.n, appState.varStyle);
+      document.getElementById('keypad-n-label').textContent = appState.n;
+
+      const varBtns = vars.map(v => `
+        <button type="button" data-insert="${v}" class="keypad-btn px-3 py-2 text-sm text-cyan-400 min-w-[2.4rem]">
+          ${v}
+        </button>
+      `).join('');
+
+      const constBtns = `
+        <button type="button" data-insert="0" class="keypad-btn px-3 py-2 text-sm text-amber-400">0</button>
+        <button type="button" data-insert="1" class="keypad-btn px-3 py-2 text-sm text-amber-400">1</button>
+      `;
+
+      container.innerHTML = varBtns + constBtns;
+
+      container.querySelectorAll('[data-insert]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          insertAtFormulaCursor(btn.dataset.insert);
+        });
+      });
+    }
+
+    function updateStyleSwitcherUI() {
+      const btnIdx = document.getElementById('btn-style-indexed');
+      const btnLet = document.getElementById('btn-style-letters');
+      if (appState.varStyle === 'indexed') {
+        btnIdx.className = 'px-3.5 py-1.5 rounded-lg text-xs font-math font-semibold bg-indigo-600 text-white shadow-sm cursor-pointer';
+        btnLet.className = 'px-3.5 py-1.5 rounded-lg text-xs font-math font-semibold cursor-pointer';
+        btnLet.style.color = 'var(--text-secondary)';
+      } else {
+        btnLet.className = 'px-3.5 py-1.5 rounded-lg text-xs font-math font-semibold bg-indigo-600 text-white shadow-sm cursor-pointer';
+        btnIdx.className = 'px-3.5 py-1.5 rounded-lg text-xs font-math font-semibold cursor-pointer';
+        btnIdx.style.color = 'var(--text-secondary)';
+      }
+      renderVariableKeypad();
+    }
+
+    function setVariableCount(newN, adjustVector = true) {
+      const clampedN = Math.max(1, Math.min(6, newN));
+      appState.n = clampedN;
+      appState.varNames = generateVarNames(clampedN, appState.varStyle);
+
+      if (adjustVector) {
+        const targetLen = 1 << clampedN;
+        let cur = appState.vector.join('');
+        if (cur.length < targetLen) {
+          cur = cur.padEnd(targetLen, '0');
+        } else {
+          cur = cur.slice(0, targetLen);
+        }
+        appState.vector = cur.split('').map(Number);
+        appState.subExpressions = [];
+        document.getElementById('input-vector').value = cur;
+        document.getElementById('vector-error').classList.add('hidden');
+      }
+
+      renderVariableKeypad();
+      recalculateAndRender();
+    }
+
+    function convertFormulaTextToStyle(text, targetStyle) {
+      // Replace recognized variable tokens (x1..x6, x₁..x₆, x, y, z, w, u, v) while preserving operator words (AND, OR, NOT, XOR, NAND, NOR, IMP, EQ)
+      return text.replace(/(?<![a-zA-Z0-9_])(x[1-6]|x[₁₂₃₄₅₆]|[xyzwuv])(?![a-zA-Z0-9_])/gi, (match) => {
+        const slot = resolveVariableSlot(match, targetStyle);
+        if (slot !== -1) {
+          return generateVarNames(slot + 1, targetStyle)[slot];
+        }
+        return match;
+      });
+    }
+
+    function setVariableStyle(newStyle) {
+      if (appState.varStyle === newStyle) return;
+      appState.varStyle = newStyle;
+      appState.varNames = generateVarNames(appState.n, newStyle);
+
+      // Update formula input text to match the chosen naming style
+      const formulaInput = document.getElementById('input-formula');
+      if (formulaInput && formulaInput.value.trim()) {
+        formulaInput.value = convertFormulaTextToStyle(formulaInput.value, newStyle);
+        appState.formulaText = formulaInput.value;
+      }
+
+      // Refresh sub-expression labels if in formula mode
+      if (appState.subExpressions.length > 0) {
+        appState.subExpressions = appState.subExpressions.map(se => ({
+          ...se,
+          label: se.node ? astToString(se.node, true) : se.label
+        }));
+      }
+
+      updateStyleSwitcherUI();
+      recalculateAndRender();
+    }
+
+    function recalculateAndRender() {
+      const { n, vector, subExpressions } = appState;
+      appState.varNames = generateVarNames(n, appState.varStyle);
+      const varNames = appState.varNames;
+      const len = vector.length;
+      const vecStr = vector.join('');
+
+      // Sync vector input & header badges
+      const vecInput = document.getElementById('input-vector');
+      if (document.activeElement !== vecInput) {
+        vecInput.value = vecStr;
+      }
+      document.getElementById('vector-len-badge').textContent = len;
+      document.getElementById('vector-vars-badge').textContent = n;
+      document.getElementById('vector-vars-preview').textContent = varNames.join(', ');
+      document.getElementById('header-len-info').textContent = len;
+
+      const customNInput = document.getElementById('input-n-custom');
+      if (document.activeElement !== customNInput) {
+        customNInput.value = n;
+      }
+
+      // Update n buttons highlight
+      document.querySelectorAll('.n-btn').forEach(btn => {
+        const active = parseInt(btn.dataset.n, 10) === n;
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
+        btn.style.background = active ? 'rgba(99, 102, 241, 0.16)' : 'var(--bg-elevated)';
+        btn.style.color = active ? '#818cf8' : 'var(--text-primary)';
+      });
+
+      // Run all Discrete Math analyzers
+      const varAnalysis = analyzeVariables(vector, n, varNames);
+      const normalForms = computeNormalForms(vector, n, varNames);
+      const zhegalkin = computeZhegalkin(vector, n, varNames);
+      const post = analyzePostClasses(vector, n, varNames, zhegalkin);
+
+      // Update Summary Strip
+      const onesCount = vector.reduce((a, b) => a + b, 0);
+      document.getElementById('summary-vector').textContent = vecStr;
+      document.getElementById('summary-weight').textContent = `${onesCount} из ${len}`;
+      document.getElementById('summary-essential').textContent = varAnalysis.essential.length
+        ? varAnalysis.essential.join(', ')
+        : 'Нет (константа)';
+
+      const shefferEl = document.getElementById('summary-sheffer');
+      if (post.isSheffer) {
+        shefferEl.textContent = 'Да (Функция Шеффера!)';
+        shefferEl.className = 'font-bold text-sm sm:text-base mt-1 text-emerald-400';
+      } else {
+        shefferEl.textContent = 'Нет (не полна)';
+        shefferEl.className = 'font-bold text-sm sm:text-base mt-1 text-rose-400';
+      }
+
+      // Render Truth Table
+      renderTruthTable(n, varNames, vector, subExpressions);
+
+      // Render Zhegalkin Polynomial
+      document.getElementById('result-zhegalkin').textContent = zhegalkin.polynomial;
+      renderPascalTriangle(zhegalkin.triangle, n);
+      renderCoeffSystem(zhegalkin.coeffEquations);
+
+      // Render Post Classes
+      renderPostClasses(post);
+
+      // Render SDNF & SKNF
+      document.getElementById('result-sdnf').textContent = normalForms.sdnf;
+      document.getElementById('step-sdnf').innerHTML = normalForms.sdnfSteps.length
+        ? `<div class="font-semibold mb-1" style="color: var(--text-primary);">Разбор единичных строк (${normalForms.sdnfSteps.length}):</div>` +
+          normalForms.sdnfSteps.map(s => `<div class="font-math">• ${s}</div>`).join('')
+        : 'Вектор состоит только из нулей — единичных наборов нет, поэтому СДНФ не существует.';
+
+      document.getElementById('result-sknf').textContent = normalForms.sknf;
+      document.getElementById('step-sknf').innerHTML = normalForms.sknfSteps.length
+        ? `<div class="font-semibold mb-1" style="color: var(--text-primary);">Разбор нулевых строк (${normalForms.sknfSteps.length}):</div>` +
+          normalForms.sknfSteps.map(s => `<div class="font-math">• ${s}</div>`).join('')
+        : 'Вектор состоит только из единиц — нулевых наборов нет, поэтому СКНФ не существует.';
+
+      // Render Variables Analysis
+      document.getElementById('res-essential-vars').textContent = varAnalysis.essential.length
+        ? varAnalysis.essential.join(', ')
+        : 'Отсутствуют';
+      document.getElementById('res-fictitious-vars').textContent = varAnalysis.fictitious.length
+        ? varAnalysis.fictitious.join(', ')
+        : 'Отсутствуют';
+
+      document.getElementById('vars-proof-list').innerHTML = varAnalysis.proofs.map(p => `
+        <div class="p-3 rounded-xl border flex items-start gap-2.5 text-xs" style="background: var(--bg-elevated); border-color: var(--border-color);">
+          <span class="px-2 py-0.5 rounded font-math font-bold shrink-0 ${p.isEssential ? 'badge-yes' : 'badge-warn'}">${p.varName}</span>
+          <span style="color: var(--text-secondary);">${p.detail}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderTruthTable(n, varNames, vector, subExpressions) {
+      const table = document.getElementById('truth-table');
+      // Show intermediate sub-expressions if formula mode and not too wide
+      const subs = (appState.mode === 'formula' && subExpressions.length > 1)
+        ? subExpressions.slice(0, -1).slice(0, 4) // Up to 4 intermediate steps
+        : [];
+
+      let thead = `<thead style="background: var(--bg-elevated); border-bottom: 1px solid var(--border-color);"><tr>`;
+      thead += `<th class="py-2.5 px-2 text-[11px] font-semibold" style="color: var(--text-muted);">#</th>`;
+      varNames.forEach(v => {
+        thead += `<th class="py-2.5 px-2.5 font-bold text-cyan-400">${v}</th>`;
+      });
+      subs.forEach(s => {
+        thead += `<th class="py-2.5 px-2 text-[11px] font-medium max-w-[110px] truncate" style="color: var(--text-secondary);" title="${s.label}">${s.label}</th>`;
+      });
+      thead += `<th class="py-2.5 px-3 font-extrabold text-indigo-400" style="border-left: 1px solid var(--border-color);">f</th>`;
+      thead += `</tr></thead>`;
+
+      let tbody = `<tbody>`;
+      for (let r = 0; r < vector.length; r++) {
+        const bits = rowToBits(r, n);
+        const fVal = vector[r];
+        const rowBg = fVal === 1 ? 'background: rgba(99, 102, 241, 0.06);' : '';
+        tbody += `<tr style="border-bottom: 1px solid var(--border-color); ${rowBg}" class="hover:bg-indigo-500/10 transition-colors">`;
+        tbody += `<td class="py-2 px-2 text-[11px]" style="color: var(--text-muted);">${r}</td>`;
+        bits.forEach(b => {
+          tbody += `<td class="py-2 px-2.5 ${b === 1 ? 'font-semibold' : 'opacity-65'}">${b}</td>`;
+        });
+        subs.forEach(s => {
+          const sv = s.values[r];
+          tbody += `<td class="py-2 px-2 text-xs ${sv === 1 ? 'text-cyan-400 font-semibold' : 'opacity-50'}">${sv}</td>`;
+        });
+        tbody += `
+          <td class="py-1.5 px-2" style="border-left: 1px solid var(--border-color);">
+            <button data-row="${r}" class="toggle-f-btn w-8 h-7 rounded-lg font-extrabold text-xs sm:text-sm transition-transform active:scale-90 cursor-pointer ${fVal === 1 ? 'bg-indigo-600 text-white shadow-sm' : 'keypad-btn'}">
+              ${fVal}
+            </button>
+          </td>
+        `;
+        tbody += `</tr>`;
+      }
+      tbody += `</tbody>`;
+      table.innerHTML = thead + tbody;
+
+      // Bind interactive cell clicks
+      document.querySelectorAll('.toggle-f-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = parseInt(btn.dataset.row, 10);
+          appState.vector[row] = appState.vector[row] ^ 1;
+          appState.subExpressions = []; // Switch visual ownership to direct vector edit
+          if (appState.mode === 'formula') {
+            switchMode('vector', false);
+          }
+          recalculateAndRender();
+        });
+      });
+    }
+
+    function renderPascalTriangle(triangle, n) {
+      const container = document.getElementById('pascal-triangle-view');
+      if (triangle.length > 16) {
+        container.innerHTML = `<div class="text-xs" style="color: var(--text-secondary);">Для n = ${n} (32 строки) треугольник содержит 528 элементов. Коэффициенты левой диагонали: <strong class="text-cyan-400">${triangle.map(r => r[0]).join('')}</strong></div>`;
+        return;
+      }
+
+      const rowsHtml = triangle.map((row, rIdx) => {
+        const tupleLabel = rowToBits(rIdx, n).join('');
+        const cells = row.map((val, cIdx) => {
+          const isDiag = cIdx === 0;
+          return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs ${isDiag ? 'pascal-diag' : 'opacity-75'}" style="${isDiag ? '' : 'background: var(--bg-elevated);'}">${val}</span>`;
+        }).join(' ');
+        return `
+          <div class="flex items-center gap-2 py-0.5 whitespace-nowrap">
+            <span class="text-[10px] w-10 shrink-0" style="color: var(--text-muted);">(${tupleLabel})</span>
+            <div class="flex items-center gap-1" style="padding-left: ${rIdx * 14}px;">
+              ${cells}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = rowsHtml;
+    }
+
+    function renderCoeffSystem(equations) {
+      const container = document.getElementById('coeff-system-view');
+      container.innerHTML = equations.map(eq => `
+        <div class="flex flex-wrap items-center justify-between gap-2 py-1 border-b last:border-b-0" style="border-color: var(--border-color);">
+          <div>
+            <span style="color: var(--text-muted);">f(${eq.tuple}) = ${eq.fVal}:</span>
+            <span class="ml-1">${eq.lhs} = ${eq.fVal}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded font-bold text-cyan-400" style="background: var(--bg-elevated);">⇒ ${eq.solved}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderPostClasses(post) {
+      const compBadge = document.getElementById('post-completeness-badge');
+      if (post.isSheffer) {
+        compBadge.className = 'px-3 py-1 rounded-full text-xs font-bold badge-yes';
+        compBadge.textContent = '✓ Полная система (функция Шеффера)';
+      } else {
+        compBadge.className = 'px-3 py-1 rounded-full text-xs font-bold badge-no';
+        compBadge.textContent = '✕ Система {f} неполна по Посту';
+      }
+
+      document.getElementById('post-summary-grid').innerHTML = post.classes.map(c => `
+        <div class="p-2.5 rounded-xl text-center border ${c.belongs ? 'badge-yes' : 'badge-no'}">
+          <div class="font-math font-extrabold text-sm sm:text-base">${c.label}</div>
+          <div class="text-[11px] font-bold mt-0.5">${c.belongs ? '+ Да' : '− Нет'}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('post-proofs-list').innerHTML = post.classes.map(c => `
+        <div class="p-3 rounded-xl border flex items-start gap-3 text-xs" style="background: var(--bg-elevated); border-color: var(--border-color);">
+          <span class="px-2 py-1 rounded-lg font-math font-bold shrink-0 ${c.belongs ? 'badge-yes' : 'badge-no'}">
+            ${c.belongs ? `${c.label} (+)` : `${c.label} (−)`}
+          </span>
+          <div>
+            <div class="font-semibold mb-0.5">${c.title}</div>
+            <div style="color: var(--text-secondary);">${c.proof}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 6. INPUT HANDLERS (VECTOR & FORMULA)
+    // =========================================================
+    function handleVectorInput(raw) {
+      const cleaned = raw.replace(/\s+/g, '');
+      const errBox = document.getElementById('vector-error');
+
+      if (!/^[01]+$/.test(cleaned)) {
+        errBox.classList.remove('hidden');
+        errBox.querySelector('span').textContent = 'Вектор должен содержать только символы 0 и 1.';
+        return;
+      }
+
+      const validLengths = [2, 4, 8, 16, 32, 64];
+      if (!validLengths.includes(cleaned.length)) {
+        errBox.classList.remove('hidden');
+        errBox.querySelector('span').textContent = `Текущая длина: ${cleaned.length}. Допустимая длина вектора: 2, 4, 8, 16, 32 или 64 (степень двойки 2ⁿ).`;
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      const newN = Math.log2(cleaned.length);
+      appState.n = newN;
+      appState.varNames = generateVarNames(newN, appState.varStyle);
+      appState.vector = cleaned.split('').map(Number);
+      appState.subExpressions = [];
+      renderVariableKeypad();
+      recalculateAndRender();
+    }
+
+    function handleFormulaInput(raw) {
+      appState.formulaText = raw;
+      const errBox = document.getElementById('formula-error');
+      const varsInfo = document.getElementById('parsed-vars-info');
+
+      try {
+        const tokens = tokenizeFormula(raw);
+        const ast = parseFormulaToAST(tokens);
+        const varSet = collectVariables(ast);
+
+        // Map parsed variables to canonical slots (0..5) so both x1/x2 and x/y/z work seamlessly
+        const slotMap = new Map(); // slotIndex -> rawName
+        const extraVars = [];
+
+        Array.from(varSet).forEach(rawVar => {
+          const slot = resolveVariableSlot(rawVar, appState.varStyle);
+          if (slot !== -1) {
+            if (!slotMap.has(slot)) slotMap.set(slot, []);
+            slotMap.get(slot).push(rawVar);
+          } else {
+            extraVars.push(rawVar);
+          }
+        });
+
+        let maxSlot = -1;
+        slotMap.forEach((_, slot) => {
+          if (slot > maxSlot) maxSlot = slot;
+        });
+
+        // Respect either user-selected n or the highest variable index present in the formula
+        let n = Math.max(appState.n, maxSlot + 1, extraVars.length > 0 ? extraVars.length : 1);
+        if (slotMap.size === 0 && extraVars.length === 0) {
+          n = appState.n; // Constant formula uses current n
+        }
+        if (n > 6) {
+          throw new Error(`Слишком много переменных (${n}). Максимум поддерживается 6 переменных.`);
+        }
+
+        const displayVars = generateVarNames(n, appState.varStyle);
+        const rowsCount = 1 << n;
+        const subExprNodes = collectSubExpressions(ast);
+        const subExprResults = subExprNodes.map(se => ({ label: se.label, node: se.node, values: [] }));
+        const newVector = [];
+
+        for (let r = 0; r < rowsCount; r++) {
+          const bits = rowToBits(r, n);
+          const env = { __slots: bits };
+
+          slotMap.forEach((rawNames, slotIdx) => {
+            rawNames.forEach(rn => { env[rn] = bits[slotIdx]; });
+          });
+          extraVars.forEach((ev, idx) => {
+            env[ev] = bits[idx] || 0;
+          });
+
+          newVector.push(evalAST(ast, env));
+
+          subExprNodes.forEach((se, idx) => {
+            subExprResults[idx].values.push(evalAST(se.node, env));
+          });
+        }
+
+        errBox.classList.add('hidden');
+        varsInfo.textContent = `Переменные (${n}): ${displayVars.join(', ')}`;
+
+        appState.n = n;
+        appState.varNames = displayVars;
+        appState.vector = newVector;
+        appState.subExpressions = subExprResults;
+        renderVariableKeypad();
+        recalculateAndRender();
+      } catch (err) {
+        errBox.classList.remove('hidden');
+        errBox.querySelector('span').textContent = err.message;
+        varsInfo.textContent = '';
+      }
+    }
+
+    function switchMode(mode, triggerParse = true) {
+      appState.mode = mode;
+      const tabVec = document.getElementById('tab-mode-vector');
+      const tabForm = document.getElementById('tab-mode-formula');
+      const panVec = document.getElementById('panel-vector');
+      const panForm = document.getElementById('panel-formula');
+
+      if (mode === 'vector') {
+        tabVec.className = 'mode-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-indigo-600 text-white shadow-sm';
+        tabForm.className = 'mode-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2';
+        tabForm.style.color = 'var(--text-secondary)';
+        panVec.classList.remove('hidden');
+        panForm.classList.add('hidden');
+        if (triggerParse) handleVectorInput(document.getElementById('input-vector').value);
+      } else {
+        tabForm.className = 'mode-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-indigo-600 text-white shadow-sm';
+        tabVec.className = 'mode-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2';
+        tabVec.style.color = 'var(--text-secondary)';
+        panForm.classList.remove('hidden');
+        panVec.classList.add('hidden');
+        if (triggerParse) handleFormulaInput(document.getElementById('input-formula').value);
+      }
+    }
+
+    // =========================================================
+    // 7. SHOW / HIDE SOLUTION TOGGLE
+    // =========================================================
+    function toggleSolutions() {
+      appState.solutionsVisible = !appState.solutionsVisible;
+      const btnText = document.getElementById('text-toggle-sol');
+      const btnIcon = document.getElementById('icon-toggle-sol');
+
+      if (appState.solutionsVisible) {
+        document.body.classList.remove('hide-solutions');
+        btnText.textContent = 'Скрыть решение';
+        btnIcon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        document.body.classList.add('hide-solutions');
+        btnText.textContent = 'Показать решение';
+        btnIcon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    document.getElementById('btn-toggle-solutions').addEventListener('click', toggleSolutions);
+
+    // =========================================================
+    // 8. EVENT BINDINGS
+    // =========================================================
+    function insertAtFormulaCursor(snippet) {
+      const input = document.getElementById('input-formula');
+      const start = input.selectionStart || input.value.length;
+      const end = input.selectionEnd || input.value.length;
+      input.value = input.value.slice(0, start) + snippet + input.value.slice(end);
+      input.focus();
+      const newCursor = start + snippet.length;
+      input.setSelectionRange(newCursor, newCursor);
+      handleFormulaInput(input.value);
+    }
+
+    document.getElementById('tab-mode-vector').addEventListener('click', () => switchMode('vector'));
+    document.getElementById('tab-mode-formula').addEventListener('click', () => switchMode('formula'));
+
+    document.getElementById('btn-style-indexed').addEventListener('click', () => setVariableStyle('indexed'));
+    document.getElementById('btn-style-letters').addEventListener('click', () => setVariableStyle('letters'));
+
+    document.getElementById('input-vector').addEventListener('input', (e) => {
+      handleVectorInput(e.target.value);
+    });
+
+    document.getElementById('input-formula').addEventListener('input', (e) => {
+      handleFormulaInput(e.target.value);
+    });
+
+    // Number of variables quick buttons & numeric input
+    document.querySelectorAll('.n-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetN = parseInt(btn.dataset.n, 10);
+        setVariableCount(targetN, true);
+        if (appState.mode === 'formula') {
+          handleFormulaInput(document.getElementById('input-formula').value);
+        }
+      });
+    });
+
+    document.getElementById('input-n-custom').addEventListener('change', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val)) {
+        setVariableCount(val, true);
+        if (appState.mode === 'formula') {
+          handleFormulaInput(document.getElementById('input-formula').value);
+        }
+      }
+    });
+
+    // Operator Keypad insert at cursor
+    document.querySelectorAll('[data-insert]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        insertAtFormulaCursor(btn.dataset.insert);
+      });
+    });
+
+    document.getElementById('btn-formula-backspace').addEventListener('click', () => {
+      const input = document.getElementById('input-formula');
+      input.value = input.value.trimEnd().slice(0, -1);
+      input.focus();
+      handleFormulaInput(input.value);
+    });
+
+    document.getElementById('btn-formula-clear').addEventListener('click', () => {
+      const input = document.getElementById('input-formula');
+      input.value = '';
+      input.focus();
+      document.getElementById('formula-error').classList.add('hidden');
+    });
+
+    // Preset Formulas adapted to active naming style
+    document.querySelectorAll('.preset-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.presetType;
+        const v = generateVarNames(3, appState.varStyle);
+        let formula = '';
+        if (type === 'sheffer-imp') formula = `(${v[0]} → ${v[1]}) ⊕ (${v[1]} ↑ ${v[2]})`;
+        if (type === 'median') formula = `(${v[0]} ∧ ${v[1]}) ∨ (${v[1]} ∧ ${v[2]}) ∨ (${v[0]} ∧ ${v[2]})`;
+        if (type === 'sheffer') formula = `${v[0]} ↑ ${v[1]}`;
+        if (type === 'fictitious') formula = `(${v[0]} ∨ ¬${v[0]}) ∧ (${v[1]} → ${v[2]})`;
+
+        if (type === 'sheffer') {
+          appState.n = 2;
+        } else {
+          appState.n = 3;
+        }
+        document.getElementById('input-formula').value = formula;
+        switchMode('formula', true);
+        showToast(`Загружена формула: ${formula}`);
+      });
+    });
+
+    // Random Boolean Function
+    document.getElementById('btn-random-func').addEventListener('click', () => {
+      const len = 1 << appState.n;
+      const randVec = Array.from({ length: len }, () => (Math.random() > 0.5 ? 1 : 0)).join('');
+      document.getElementById('input-vector').value = randVec;
+      switchMode('vector', true);
+      showToast(`Сгенерирована случайная функция для n = ${appState.n}`, 'shuffle');
+    });
+
+    document.getElementById('input-formula').addEventListener('input', (e) => {
+      handleFormulaInput(e.target.value);
+    });
+
+    // Number of variables quick buttons
+    document.querySelectorAll('.n-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetN = parseInt(btn.dataset.n, 10);
+        const targetLen = 1 << targetN;
+        let cur = appState.vector.join('');
+        if (cur.length < targetLen) {
+          cur = cur.padEnd(targetLen, '0');
+        } else {
+          cur = cur.slice(0, targetLen);
+        }
+        document.getElementById('input-vector').value = cur;
+        handleVectorInput(cur);
+      });
+    });
+
+    // Visual Logic Keypad insert at cursor
+    document.querySelectorAll('[data-insert]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('input-formula');
+        const snippet = btn.dataset.insert;
+        const start = input.selectionStart || input.value.length;
+        const end = input.selectionEnd || input.value.length;
+        input.value = input.value.slice(0, start) + snippet + input.value.slice(end);
+        input.focus();
+        const newCursor = start + snippet.length;
+        input.setSelectionRange(newCursor, newCursor);
+        handleFormulaInput(input.value);
+      });
+    });
+
+    document.getElementById('btn-formula-backspace').addEventListener('click', () => {
+      const input = document.getElementById('input-formula');
+      input.value = input.value.trimEnd().slice(0, -1);
+      input.focus();
+      handleFormulaInput(input.value);
+    });
+
+    document.getElementById('btn-formula-clear').addEventListener('click', () => {
+      const input = document.getElementById('input-formula');
+      input.value = '';
+      input.focus();
+      document.getElementById('formula-error').classList.add('hidden');
+    });
+
+    // Preset Formulas
+    document.querySelectorAll('.preset-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.presetFormula;
+        document.getElementById('input-formula').value = f;
+        switchMode('formula', true);
+        showToast(`Загружена формула: ${f}`);
+      });
+    });
+
+    // Random Boolean Function
+    document.getElementById('btn-random-func').addEventListener('click', () => {
+      const len = 1 << appState.n;
+      const randVec = Array.from({ length: len }, () => (Math.random() > 0.5 ? 1 : 0)).join('');
+      document.getElementById('input-vector').value = randVec;
+      switchMode('vector', true);
+      showToast('Сгенерирована случайная булева функция', 'shuffle');
+    });
+
+    // Zhegalkin Method Tabs
+    document.getElementById('btn-zheg-pascal').addEventListener('click', () => {
+      document.getElementById('zheg-method-pascal').classList.remove('hidden');
+      document.getElementById('zheg-method-coeff').classList.add('hidden');
+      document.getElementById('btn-zheg-pascal').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white';
+      document.getElementById('btn-zheg-coeff').className = 'px-3 py-1 rounded-md text-xs font-semibold';
+      document.getElementById('btn-zheg-coeff').style.color = 'var(--text-secondary)';
+    });
+
+    document.getElementById('btn-zheg-coeff').addEventListener('click', () => {
+      document.getElementById('zheg-method-coeff').classList.remove('hidden');
+      document.getElementById('zheg-method-pascal').classList.add('hidden');
+      document.getElementById('btn-zheg-coeff').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white';
+      document.getElementById('btn-zheg-pascal').className = 'px-3 py-1 rounded-md text-xs font-semibold';
+      document.getElementById('btn-zheg-pascal').style.color = 'var(--text-secondary)';
+    });
+
+    // Copy buttons
+    document.getElementById('btn-copy-vector').addEventListener('click', () => {
+      copyText(appState.vector.join(''), 'Вектор функции скопирован!');
+    });
+
+    document.querySelectorAll('.copy-res-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.copyTarget);
+        if (target) copyText(target.textContent.trim());
+      });
+    });
+
+    // Dark / Light Theme Toggle
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+      const current = document.body.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', next);
+      document.getElementById('icon-theme').setAttribute('data-lucide', next === 'dark' ? 'sun' : 'moon');
+      lucide.createIcons();
+    });
+
+    // Initial Render
+    updateStyleSwitcherUI();
+    recalculateAndRender();
+  </script>
+</body>
+</html>
