@@ -19,6 +19,12 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
+  <!-- Python runtime for real Python-based boolean-vector calculations -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
+  <!-- OCR runs locally in the browser; uploaded images are not sent to our server -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+
+
   <style>
     :root {
       /* Default Theme: Aurora Glass */
@@ -494,6 +500,10 @@
             <i data-lucide="binary" class="w-4 h-4"></i>
             <span>Дискретка (Булевы функции)</span>
           </button>
+          <button type="button" data-nav="recognizer" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all" style="color: var(--text-secondary);">
+            <i data-lucide="scan-text" class="w-4 h-4"></i>
+            <span>OCR</span>
+          </button>
         </nav>
       </div>
 
@@ -613,7 +623,14 @@
           </button>
         </div>
       </section>
-    </main>
+    
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="/recognizer" data-nav="recognizer" class="glass-panel rounded-2xl p-5 flex items-start gap-4 hover:-translate-y-1 transition-transform">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: var(--accent-gradient); color: white;"><i data-lucide="scan-text" class="w-5 h-5"></i></div>
+          <div><h3 class="font-bold mb-1">Распознавание изображений</h3><p class="text-sm" style="color: var(--text-secondary);">Извлечение текста из фотографий и скриншотов. Экспорт в MD, TXT и C++.</p><span class="inline-block mt-3 text-xs font-semibold" style="color: var(--accent-primary);">Открыть инструмент →</span></div>
+        </a>
+      </section>
+</main>
 
     <!-- ===================================================================== -->
     <!-- PAGE 2: QR STUDIO PRO (FROM index.html)                               -->
@@ -1432,6 +1449,65 @@
 
     </section>
 
+
+    <!-- PAGE 4: IMAGE TEXT RECOGNITION -->
+    <section id="page-recognizer" class="page-view hidden space-y-6">
+      <section class="glass-panel rounded-3xl p-6 sm:p-8">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-4" style="background: var(--bg-input); color: var(--accent-primary); border: 1px solid var(--border-color);">
+            <i data-lucide="scan-text" class="w-3.5 h-3.5"></i> OCR · распознавание текста
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">Изображение → текст</h1>
+          <p class="text-sm sm:text-base" style="color: var(--text-secondary);">Загрузи фотографию, скриншот или скан. Распознанный текст можно отредактировать, скопировать или сохранить в нужном формате.</p>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-3"><h2 class="font-bold flex items-center gap-2"><i data-lucide="image-up" class="w-4 h-4" style="color:var(--accent-primary)"></i> Исходное изображение</h2><span class="text-xs" style="color:var(--text-muted)">PNG · JPG · WEBP</span></div>
+          <label id="ocr-dropzone" for="ocr-file" class="min-h-48 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-center p-6 cursor-pointer transition-all" style="border-color:var(--border-color);background:var(--bg-input)">
+            <i data-lucide="upload-cloud" class="w-10 h-10 mb-3" style="color:var(--accent-primary)"></i>
+            <span class="font-semibold text-sm">Перетащи изображение сюда</span>
+            <span class="text-xs mt-1" style="color:var(--text-secondary)">или нажми, чтобы выбрать файл</span>
+            <input id="ocr-file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff" class="hidden">
+          </label>
+          <div id="ocr-preview-wrap" class="hidden rounded-xl overflow-hidden" style="background:var(--bg-input);border:1px solid var(--border-color)">
+            <img id="ocr-preview" alt="Предпросмотр загруженного изображения" class="max-h-80 w-full object-contain">
+            <div id="ocr-file-name" class="px-3 py-2 text-xs" style="color:var(--text-secondary)"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="text-xs font-semibold space-y-1.5"><span>Язык распознавания</span><select id="ocr-language" class="theme-input"><option value="rus+eng">Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label>
+            <div class="flex items-end"><button id="ocr-run" type="button" class="btn-accent rounded-xl px-5 py-3 w-full text-sm font-bold disabled:opacity-50" disabled><i data-lucide="scan" class="w-4 h-4 inline mr-2"></i>Распознать текст</button></div>
+          </div>
+          <div id="ocr-progress-wrap" class="hidden space-y-2">
+            <div class="flex justify-between text-xs"><span id="ocr-status">Подготовка OCR…</span><span id="ocr-percent">0%</span></div>
+            <div class="h-2 rounded-full overflow-hidden" style="background:var(--bg-input)"><div id="ocr-progress" class="h-full rounded-full" style="width:0%;background:var(--accent-gradient)"></div></div>
+          </div>
+          <p class="text-xs" style="color:var(--text-muted)">Распознавание выполняется в браузере на твоём устройстве. Файл не загружается на наш сервер.</p>
+        </section>
+
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-bold flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4" style="color:var(--accent-primary)"></i> Результат</h2><span id="ocr-char-count" class="text-xs" style="color:var(--text-muted)">0 символов</span></div>
+          <div class="flex flex-wrap gap-2" id="ocr-format-tabs">
+            <button type="button" data-ocr-format="text" class="btn-accent rounded-lg px-3 py-2 text-xs font-semibold">Текст</button>
+            <button type="button" data-ocr-format="md" class="btn-secondary rounded-lg px-3 py-2 text-xs font-semibold">Markdown</button>
+            <button type="button" data-ocr-format="txt" class="btn-secondary rounded-lg px-3 py-2 text-xs font-semibold">TXT</button>
+            <button type="button" data-ocr-format="cpp" class="btn-secondary rounded-lg px-3 py-2 text-xs font-semibold">C++</button>
+          </div>
+          <textarea id="ocr-output" class="theme-input font-mono-code text-xs leading-relaxed min-h-72 resize-y" rows="16" placeholder="Здесь появится распознанный текст. Его можно редактировать…" spellcheck="false"></textarea>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="ocr-copy" type="button" class="btn-secondary rounded-xl px-4 py-3 text-sm font-semibold"><i data-lucide="copy" class="w-4 h-4 inline mr-2"></i>Скопировать</button>
+            <button id="ocr-download" type="button" class="btn-accent rounded-xl px-4 py-3 text-sm font-semibold"><i data-lucide="download" class="w-4 h-4 inline mr-2"></i>Скачать файл</button>
+          </div>
+          <label class="flex items-start gap-3 rounded-xl p-3 cursor-pointer" style="background:var(--bg-input);border:1px solid var(--border-color)">
+            <input id="ocr-auto-copy" type="checkbox" class="mt-0.5 accent-indigo-500">
+            <span><span class="block text-sm font-semibold">Автоматически копировать результат</span><span class="block text-xs mt-1" style="color:var(--text-secondary)">Глобальная настройка: сохраняется между посещениями сайта. После распознавания попробуем скопировать исходный текст.</span></span>
+          </label>
+          <p id="ocr-copy-note" class="text-xs" style="color:var(--text-muted)">Выбери формат, чтобы посмотреть и скачать результат в нём.</p>
+        </section>
+      </div>
+    </section>
+
   </div>
 
   <script>
@@ -1441,7 +1517,17 @@
     // =========================================================================
     // GLOBAL NAVIGATION & THEME SWITCHER
     // =========================================================================
-    function switchPage(pageId) {
+    const routeByPage = { home: '/', qr: '/gen', boolean: '/analizator', recognizer: '/recognizer' };
+    function pageFromPath() {
+      const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+      if (path === '/gen') return 'qr';
+      if (path === '/analizator') return 'boolean';
+      if (path === '/recognizer') return 'recognizer';
+      return 'home';
+    }
+
+    function switchPage(pageId, updateAddress = true) {
+      if (!document.getElementById(`page-${pageId}`)) pageId = 'home';
       document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
       const target = document.getElementById(`page-${pageId}`);
       if (target) target.classList.remove('hidden');
@@ -1460,8 +1546,12 @@
       });
 
       localStorage.setItem('forkliserg_active_page', pageId);
+      const nextPath = routeByPage[pageId] || '/';
+      if (updateAddress && window.location.pathname !== nextPath) history.pushState({ pageId }, '', nextPath);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    window.addEventListener('popstate', () => switchPage(pageFromPath(), false));
 
     document.querySelectorAll('.nav-trigger, .nav-tab').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2615,7 +2705,38 @@
     // =========================================================================
     // MAIN ANALYSIS & UI RENDERER FOR BOOLEAN ANALYZER
     // =========================================================================
-    function analyzeBooleanFunction() {
+
+    // Python (Pyodide) performs vector weight and Zhegalkin finite-difference calculations.
+    const pythonRuntimeReady = (async () => {
+      if (typeof loadPyodide !== 'function') throw new Error('Python runtime did not load');
+      const runtime = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/' });
+      runtime.runPython(`
+import json
+def analyze_vector_python(vector_json):
+    vector = [int(x) for x in json.loads(vector_json)]
+    triangle = [vector[:]]
+    while len(triangle[-1]) > 1:
+        previous = triangle[-1]
+        triangle.append([previous[i] ^ previous[i + 1] for i in range(len(previous) - 1)])
+    coefficients = [row[0] for row in triangle]
+    return json.dumps({
+        "weight": sum(vector),
+        "triangle": triangle,
+        "coeffs": coefficients
+    })
+`);
+      return runtime;
+    })();
+
+    async function computeVectorWithPython(vector) {
+      const runtime = await pythonRuntimeReady;
+      runtime.globals.set('vector_json', JSON.stringify(vector));
+      return JSON.parse(runtime.runPython('analyze_vector_python(vector_json)'));
+    }
+
+    let booleanAnalysisSequence = 0;
+    async function analyzeBooleanFunction() {
+      const analysisSequence = ++booleanAnalysisSequence;
       const n = boolState.n;
       const size = 1 << n;
       const varNames = getVarNames(n, boolState.naming);
@@ -2657,8 +2778,19 @@
         boolState.vector = vec.slice();
       }
 
-      // 1. Update Summary Cards
-      const onesCount = vec.reduce((a, b) => a + b, 0);
+      // 1. Python-powered vector statistics and Zhegalkin transform.
+      let pythonStats;
+      try {
+        pythonStats = await computeVectorWithPython(vec);
+      } catch (pythonError) {
+        // Keep the analyzer usable if a CDN/runtime is temporarily unavailable.
+        const fallback = computeZhegalkin(vec, n);
+        pythonStats = { weight: vec.reduce((a, b) => a + b, 0), ...fallback };
+        const status = document.getElementById('res-weight-display');
+        if (status) status.title = 'Python runtime недоступен; использован резервный расчёт JavaScript.';
+      }
+      if (analysisSequence !== booleanAnalysisSequence) return;
+      const onesCount = pythonStats.weight;
       document.getElementById('res-vector-display').textContent = vec.join('');
       document.getElementById('res-weight-display').textContent = `Вес (число единиц): ${onesCount} из ${size}`;
 
@@ -2716,7 +2848,7 @@
       });
 
       // 3. Zhegalkin Polynomial
-      const { triangle, coeffs } = computeZhegalkin(vec, n);
+      const { triangle, coeffs } = pythonStats;
       document.getElementById('anf-vars-header').textContent = varNames.join(', ');
 
       const anfTerms = [];
@@ -2968,13 +3100,160 @@
       analyzeBooleanFunction();
     });
 
+
+    // Image OCR: Tesseract.js runs locally in the user's browser.
+    let ocrSelectedFile = null;
+    let ocrPlainText = '';
+    let ocrActiveFormat = 'text';
+    let ocrPreviewUrl = null;
+    const ocrAutoCopyKey = 'forkliserg_ocr_auto_copy';
+
+    function ocrFormatContent(format) {
+      const source = document.getElementById('ocr-output').value;
+      if (format === 'cpp') {
+        let delimiter = 'OCR_RESULT';
+        while (source.includes(')' + delimiter + '"')) delimiter += '_X';
+        return '#include <string>\n\nconst std::string recognized_text = R"' + delimiter + '(' + source + ')' + delimiter + '";\n';
+      }
+      return source;
+    }
+
+    function setOcrFormat(format) {
+      const editor = document.getElementById('ocr-output');
+      if (ocrActiveFormat !== 'cpp' && format === 'cpp' && ocrPlainText) editor.value = ocrPlainText;
+      ocrActiveFormat = format;
+      document.querySelectorAll('[data-ocr-format]').forEach(button => {
+        const active = button.dataset.ocrFormat === format;
+        button.className = (active ? 'btn-accent' : 'btn-secondary') + ' rounded-lg px-3 py-2 text-xs font-semibold';
+      });
+      if (format === 'cpp') editor.value = ocrFormatContent('cpp');
+      else if (ocrPlainText && (editor.value === '' || ocrActiveFormat !== format)) editor.value = ocrPlainText;
+      document.getElementById('ocr-copy-note').textContent = format === 'cpp'
+        ? 'C++-представление: std::string с безопасным raw string literal.'
+        : format === 'md' ? 'Markdown: текст можно дополнительно оформить заголовками и списками.'
+        : format === 'txt' ? 'Обычный текстовый файл UTF-8.'
+        : 'Обычный распознанный текст.';
+    }
+
+    function setOcrResult(text) {
+      ocrPlainText = text || '';
+      document.getElementById('ocr-char-count').textContent = ocrPlainText.length.toLocaleString('ru-RU') + ' символов';
+      document.getElementById('ocr-output').value = ocrPlainText;
+      setOcrFormat(ocrActiveFormat);
+    }
+
+    async function copyOcrResult(value, automatic = false) {
+      try {
+        await navigator.clipboard.writeText(value);
+        document.getElementById('ocr-copy-note').textContent = automatic ? 'Результат автоматически скопирован в буфер обмена.' : 'Скопировано в буфер обмена.';
+        showToast('Текст скопирован');
+      } catch (error) {
+        document.getElementById('ocr-copy-note').textContent = 'Браузер не разрешил автоматическое копирование. Нажми «Скопировать» вручную.';
+        if (!automatic) showToast('Не удалось получить доступ к буферу обмена');
+      }
+    }
+
+    function initializeOcr() {
+      const fileInput = document.getElementById('ocr-file');
+      const dropzone = document.getElementById('ocr-dropzone');
+      const runButton = document.getElementById('ocr-run');
+      const editor = document.getElementById('ocr-output');
+      const autoCopy = document.getElementById('ocr-auto-copy');
+      autoCopy.checked = localStorage.getItem(ocrAutoCopyKey) === 'true';
+
+      autoCopy.addEventListener('change', () => {
+        localStorage.setItem(ocrAutoCopyKey, autoCopy.checked ? 'true' : 'false');
+        showToast(autoCopy.checked ? 'Автокопирование включено' : 'Автокопирование выключено');
+      });
+
+      function acceptFile(file) {
+        if (!file) return;
+        if (!/^image\\/(png|jpeg|webp|bmp|tiff)$/i.test(file.type)) {
+          showToast('Выбери изображение PNG, JPG, WEBP, BMP или TIFF');
+          return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          showToast('Размер изображения не должен превышать 15 МБ');
+          return;
+        }
+        ocrSelectedFile = file;
+        if (ocrPreviewUrl) URL.revokeObjectURL(ocrPreviewUrl);
+        ocrPreviewUrl = URL.createObjectURL(file);
+        document.getElementById('ocr-preview').src = ocrPreviewUrl;
+        document.getElementById('ocr-preview-wrap').classList.remove('hidden');
+        document.getElementById('ocr-file-name').textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' МБ';
+        runButton.disabled = false;
+        setOcrResult('');
+      }
+
+      fileInput.addEventListener('change', event => acceptFile(event.target.files[0]));
+      ['dragenter', 'dragover'].forEach(name => dropzone.addEventListener(name, event => {
+        event.preventDefault(); dropzone.style.borderColor = 'var(--accent-primary)';
+      }));
+      ['dragleave', 'drop'].forEach(name => dropzone.addEventListener(name, event => {
+        event.preventDefault(); dropzone.style.borderColor = 'var(--border-color)';
+      }));
+      dropzone.addEventListener('drop', event => acceptFile(event.dataTransfer.files[0]));
+
+      document.querySelectorAll('[data-ocr-format]').forEach(button => button.addEventListener('click', () => setOcrFormat(button.dataset.ocrFormat)));
+      editor.addEventListener('input', () => {
+        if (ocrActiveFormat !== 'cpp') ocrPlainText = editor.value;
+        document.getElementById('ocr-char-count').textContent = editor.value.length.toLocaleString('ru-RU') + ' символов';
+      });
+      document.getElementById('ocr-copy').addEventListener('click', () => copyOcrResult(ocrFormatContent(ocrActiveFormat)));
+      document.getElementById('ocr-download').addEventListener('click', () => {
+        const extensions = { text: 'txt', md: 'md', txt: 'txt', cpp: 'cpp' };
+        const mime = ocrActiveFormat === 'cpp' ? 'text/x-c++src' : 'text/plain';
+        const blob = new Blob([ocrFormatContent(ocrActiveFormat)], { type: mime + ';charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'recognized-text.' + extensions[ocrActiveFormat];
+        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      });
+
+      runButton.addEventListener('click', async () => {
+        if (!ocrSelectedFile) return;
+        if (!window.Tesseract) { showToast('OCR-библиотека не загрузилась. Обнови страницу.'); return; }
+        runButton.disabled = true;
+        document.getElementById('ocr-progress-wrap').classList.remove('hidden');
+        document.getElementById('ocr-status').textContent = 'Подготовка движка распознавания…';
+        document.getElementById('ocr-progress').style.width = '0%';
+        document.getElementById('ocr-percent').textContent = '0%';
+        try {
+          const language = document.getElementById('ocr-language').value;
+          const result = await Tesseract.recognize(ocrSelectedFile, language, {
+            logger: message => {
+              if (message.status) document.getElementById('ocr-status').textContent = message.status === 'recognizing text' ? 'Распознавание текста…' : 'Загрузка языковой модели…';
+              if (typeof message.progress === 'number') {
+                const percent = Math.round(message.progress * 100);
+                document.getElementById('ocr-progress').style.width = percent + '%';
+                document.getElementById('ocr-percent').textContent = percent + '%';
+              }
+            }
+          });
+          setOcrResult((result.data.text || '').trim());
+          document.getElementById('ocr-status').textContent = 'Распознавание завершено';
+          document.getElementById('ocr-progress').style.width = '100%';
+          document.getElementById('ocr-percent').textContent = '100%';
+          showToast('Распознавание завершено');
+          if (autoCopy.checked && ocrPlainText) await copyOcrResult(ocrPlainText, true);
+        } catch (error) {
+          console.error(error);
+          showToast('Ошибка распознавания. Попробуй другое изображение.');
+          document.getElementById('ocr-status').textContent = 'Не удалось распознать изображение';
+        } finally {
+          runButton.disabled = false;
+        }
+      });
+    }
+    initializeOcr();
+
     // Initial Boolean Analyzer Render
     renderBooleanKeyboard();
     analyzeBooleanFunction();
 
-    // Restore last visited page (default: home)
-    const savedPage = localStorage.getItem('forkliserg_active_page') || 'home';
-    switchPage(savedPage);
+    // Open the page that matches the current URL (supports direct links and refresh).
+    switchPage(pageFromPath(), false);
   </script>
 </body>
 </html>
