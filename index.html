@@ -3109,25 +3109,27 @@ def analyze_vector_python(vector_json):
     const ocrAutoCopyKey = 'forkliserg_ocr_auto_copy';
 
     function ocrFormatContent(format) {
-      const source = document.getElementById('ocr-output').value;
+      const editor = document.getElementById('ocr-output');
+      const source = format === 'cpp' ? ocrPlainText : editor.value;
       if (format === 'cpp') {
         let delimiter = 'OCR_RESULT';
         while (source.includes(')' + delimiter + '"')) delimiter += '_X';
-        return '#include <string>\n\nconst std::string recognized_text = R"' + delimiter + '(' + source + ')' + delimiter + '";\n';
+        return '#include <string>\\n\\nconst std::string recognized_text = R"' + delimiter + '(' + source + ')' + delimiter + '";\\n';
       }
       return source;
     }
 
     function setOcrFormat(format) {
       const editor = document.getElementById('ocr-output');
-      if (ocrActiveFormat !== 'cpp' && format === 'cpp' && ocrPlainText) editor.value = ocrPlainText;
+      const previousFormat = ocrActiveFormat;
+      if (previousFormat !== 'cpp' && format === 'cpp') ocrPlainText = editor.value;
+      if (previousFormat === 'cpp' && format !== 'cpp') editor.value = ocrPlainText;
       ocrActiveFormat = format;
       document.querySelectorAll('[data-ocr-format]').forEach(button => {
         const active = button.dataset.ocrFormat === format;
         button.className = (active ? 'btn-accent' : 'btn-secondary') + ' rounded-lg px-3 py-2 text-xs font-semibold';
       });
       if (format === 'cpp') editor.value = ocrFormatContent('cpp');
-      else if (ocrPlainText && (editor.value === '' || ocrActiveFormat !== format)) editor.value = ocrPlainText;
       document.getElementById('ocr-copy-note').textContent = format === 'cpp'
         ? 'C++-представление: std::string с безопасным raw string literal.'
         : format === 'md' ? 'Markdown: текст можно дополнительно оформить заголовками и списками.'
