@@ -1519,7 +1519,7 @@
     // =========================================================================
     const routeByPage = { home: '/', qr: '/gen', boolean: '/analizator', recognizer: '/recognizer' };
     function pageFromPath() {
-      const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
       if (path === '/gen') return 'qr';
       if (path === '/analizator') return 'boolean';
       if (path === '/recognizer') return 'recognizer';
@@ -3114,7 +3114,7 @@ def analyze_vector_python(vector_json):
       if (format === 'cpp') {
         let delimiter = 'OCR_RESULT';
         while (source.includes(')' + delimiter + '"')) delimiter += '_X';
-        return '#include <string>\\n\\nconst std::string recognized_text = R"' + delimiter + '(' + source + ')' + delimiter + '";\\n';
+        return '#include <string>\n\nconst std::string recognized_text = R"' + delimiter + '(' + source + ')' + delimiter + '";\n';
       }
       return source;
     }
