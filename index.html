@@ -2,6 +2,13 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    (function () {
+      var path = location.pathname.replace(/\/+$/, "") || "/";
+      var page = path === "/gen" ? "qr" : path === "/analizator" ? "boolean" : path === "/recognizer" ? "recognizer" : "home";
+      document.documentElement.setAttribute("data-route", page);
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>forkliserg/tools — QR Studio Pro & Анализатор булевых функций</title>
 
@@ -168,6 +175,13 @@
       box-sizing: border-box;
       transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease, box-shadow 0.25s ease;
     }
+
+    html[data-route="qr"] .page-view,
+    html[data-route="boolean"] .page-view,
+    html[data-route="recognizer"] .page-view { display: none !important; }
+    html[data-route="qr"] #page-qr,
+    html[data-route="boolean"] #page-boolean,
+    html[data-route="recognizer"] #page-recognizer { display: block !important; }
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1512,7 +1526,7 @@
 
   <script>
     // Initialize Lucide Icons once at startup
-    lucide.createIcons();
+    if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
 
     // =========================================================================
     // GLOBAL NAVIGATION & THEME SWITCHER
@@ -1554,8 +1568,10 @@
     window.addEventListener('popstate', () => switchPage(pageFromPath(), false));
 
     document.querySelectorAll('.nav-trigger, .nav-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (event) => {
+        if (btn.matches('a.nav-tab')) event.preventDefault();
         switchPage(btn.dataset.nav);
+        document.documentElement.setAttribute('data-route', btn.dataset.nav === 'qr' ? 'qr' : btn.dataset.nav);
       });
     });
 
