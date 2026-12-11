@@ -5,7 +5,7 @@
   <script>
     (function () {
       var path = location.pathname.replace(/\/+$/, "") || "/";
-      var page = path === "/gen" ? "qr" : path === "/analizator" ? "boolean" : path === "/recognizer" ? "recognizer" : "home";
+      var page = path === "/gen" || path === "/gen/index.html" ? "qr" : path === "/analizator" || path === "/analizator/index.html" ? "boolean" : path === "/recognizer" || path === "/recognizer/index.html" ? "recognizer" : "home";
       document.documentElement.setAttribute("data-route", page);
     })();
   </script>
@@ -1534,9 +1534,9 @@
     const routeByPage = { home: '/', qr: '/gen', boolean: '/analizator', recognizer: '/recognizer' };
     function pageFromPath() {
       const path = window.location.pathname.replace(/\/+$/, '') || '/';
-      if (path === '/gen') return 'qr';
-      if (path === '/analizator') return 'boolean';
-      if (path === '/recognizer') return 'recognizer';
+      if (path === '/gen' || path === '/gen/index.html') return 'qr';
+      if (path === '/analizator' || path === '/analizator/index.html') return 'boolean';
+      if (path === '/recognizer' || path === '/recognizer/index.html') return 'recognizer';
       return 'home';
     }
 
