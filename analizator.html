@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анализатор функций (Python)</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/gen">Генератор QR</a>
+            <a href="/analizator" class="active">Анализатор функций</a>
+            <a href="/ocr">OCR (Картинка в текст)</a>
+        </nav>
+
+        <div class="card">
+            <h1>Анализатор функций (Python + SymPy)</h1>
+            <p id="status" style="color: #eab308; margin-bottom: 15px;">⏳ Загрузка среды Python и SymPy...</p>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+                <input type="text" id="func-input" value="x**3 - 3*x + 2" placeholder="Например: x**2 - 4 или sin(x)/x" style="flex: 1; min-width: 220px;">
+                <input type="number" id="x-min" value="-5" style="width: 90px;" title="X мин">
+                <input type="number" id="x-max" value="5" style="width: 90px;" title="X макс">
+                <button id="calc-btn" onclick="analyze()" disabled>Вычислить</button>
+            </div>
+
+            <div id="results" style="display: none; background: var(--bg); padding: 16px; border-radius: 8px; margin-bottom: 20px;">
+                <p><strong>Функция f(x):</strong> <span id="res-func"></span></p>
+                <p><strong>Первая производная f'(x):</strong> <span id="res-deriv1"></span></p>
+                <p><strong>Вторая производная f''(x):</strong> <span id="res-deriv2"></span></p>
+                <p><strong>Неопределённый интеграл ∫f(x)dx:</strong> <span id="res-int"></span></p>
+                <p><strong>Нули функции (корни):</strong> <span id="res-roots"></span></p>
+                <p><strong>Критические точки (f'(x) = 0):</strong> <span id="res-crit"></span></p>
+            </div>
+
+            <div id="plot" style="width: 100%; height: 400px;"></div>
+        </div>
+    </div>
+
+    <script>
+        let pyodide;
+
+        async function initPython() {
+            pyodide = await loadPyodide();
+            await pyodide.loadPackage(["sympy", "numpy"]);
+
+            const response = await fetch("/analyzer.py");
+            if (!response.ok) {
+                throw new Error("Не удалось загрузить /analyzer.py");
+            }
+            const pyCode = await response.text();
+            pyodide.FS.writeFile("/analyzer.py", pyCode, { encoding: "utf8" });
+
+            await pyodide.runPythonAsync(`
+import sys
+if "/" not in sys.path:
+    sys.path.insert(0, "/")
+import analyzer
+`);
+
+            document.getElementById("status").textContent = "✅ Python (SymPy + NumPy) и analyzer.py готовы";
+            document.getElementById("status").style.color = "#22c55e";
+            document.getElementById("calc-btn").disabled = false;
+        }
+
+        initPython().catch((err) => {
+            const status = document.getElementById("status");
+            status.textContent = "❌ Ошибка инициализации: " + err.message;
+            status.style.color = "#ef4444";
+        });
+
+        async function analyze() {
+            const exprStr = document.getElementById("func-input").value;
+            const xMin = parseFloat(document.getElementById("x-min").value);
+            const xMax = parseFloat(document.getElementById("x-max").value);
+
+            pyodide.globals.set("expr_str", exprStr);
+            pyodide.globals.set("x_min", xMin);
+            pyodide.globals.set("x_max", xMax);
+
+            const rawJson = await pyodide.runPythonAsync(
+                "analyzer.analyze_function(expr_str, float(x_min), float(x_max))"
+            );
+            const output = JSON.parse(rawJson);
+
+            if (!output.ok) {
+                alert("Ошибка разбора функции: " + output.error);
+                return;
+            }
+
+            document.getElementById("results").style.display = "block";
+            document.getElementById("res-func").textContent = output.f;
+            document.getElementById("res-deriv1").textContent = output.d1;
+            document.getElementById("res-deriv2").textContent = output.d2;
+            document.getElementById("res-int").textContent = output.integral;
+            document.getElementById("res-roots").textContent = output.roots;
+            document.getElementById("res-crit").textContent = output.crit;
+
+            Plotly.newPlot("plot", [{
+                x: output.xs,
+                y: output.ys,
+                mode: "lines",
+                line: { color: "#3b82f6", width: 2.5 }
+            }], {
+                paper_bgcolor: "#1e293b",
+                plot_bgcolor: "#0f172a",
+                font: { color: "#f8fafc" },
+                margin: { t: 20, r: 20, b: 40, l: 40 },
+                xaxis: { gridcolor: "#334155", zerolinecolor: "#64748b" },
+                yaxis: { gridcolor: "#334155", zerolinecolor: "#64748b" }
+            });
+        }
+    </script>
+</body>
+</html>

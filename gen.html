@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор QR-кодов</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/gen" class="active">Генератор QR</a>
+            <a href="/analizator">Анализатор функций</a>
+            <a href="/ocr">OCR (Картинка в текст)</a>
+        </nav>
+
+        <div class="card">
+            <h1>Генератор QR-кодов</h1>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <input type="text" id="qr-input" placeholder="Введите ссылку или текст..." style="flex: 1;">
+                <button onclick="generateQR()">Создать</button>
+            </div>
+            <div id="qrcode" style="background: white; padding: 16px; display: inline-block; border-radius: 8px;"></div>
+            <div style="margin-top: 15px;">
+                <button class="secondary" onclick="downloadQR()">Скачать PNG</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const qrContainer = document.getElementById("qrcode");
+        let qr = new QRCode(qrContainer, { text: "https://qr-generator-3oo.pages.dev/", width: 200, height: 200 });
+
+        function generateQR() {
+            const val = document.getElementById("qr-input").value.trim();
+            if (!val) return;
+            qrContainer.innerHTML = "";
+            qr = new QRCode(qrContainer, { text: val, width: 200, height: 200 });
+        }
+
+        function downloadQR() {
+            const img = qrContainer.querySelector("img");
+            if (!img) return;
+            const link = document.createElement("a");
+            link.href = img.src;
+            link.download = "qrcode.png";
+            link.click();
+        }
+    </script>
+</body>
+</html>

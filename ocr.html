@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR — Распознавание текста с картинок</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        .controls { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+        .toggle-label { display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--bg); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); }
+        .tabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .tab-btn { background: transparent; color: var(--muted); border: 1px solid transparent; }
+        .tab-btn.active { background: var(--bg); color: var(--text); border-color: var(--accent); }
+        .output-box { width: 100%; height: 280px; font-family: 'Consolas', 'Courier New', monospace; resize: vertical; }
+        .actions { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+        .drop-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 30px; text-align: center; cursor: pointer; margin-bottom: 20px; transition: 0.2s; }
+        .drop-zone:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.05); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/gen">Генератор QR</a>
+            <a href="/analizator">Анализатор функций</a>
+            <a href="/ocr" class="active">OCR (Картинка в текст)</a>
+        </nav>
+
+        <div class="card">
+            <h1>Распознавание текста с картинки (OCR)</h1>
+            
+            <div class="controls">
+                <select id="lang-select">
+                    <option value="rus+eng">Русский + English</option>
+                    <option value="eng">Только English (быстрее для кода)</option>
+                    <option value="rus">Только Русский</option>
+                </select>
+
+                <label class="toggle-label">
+                    <input type="checkbox" id="auto-copy-toggle">
+                    <span>Автокопирование при распознавании</span>
+                </label>
+
+                <select id="auto-copy-format" title="Формат для автокопирования">
+                    <option value="txt">Формат автокопии: TXT</option>
+                    <option value="md">Формат автокопии: Markdown (.md)</option>
+                    <option value="cpp">Формат автокопии: C++ (.cpp)</option>
+                    <option value="raw">Формат автокопии: Сырой текст</option>
+                </select>
+            </div>
+
+            <div class="drop-zone" onclick="document.getElementById('file-input').click()">
+                <p>Нажмите для выбора картинки, перетащите её сюда или вставьте из буфера (<strong>Ctrl + V</strong>)</p>
+                <input type="file" id="file-input" accept="image/*" style="display: none;">
+            </div>
+
+            <p id="ocr-status" style="margin-bottom: 15px; color: var(--muted);"></p>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('txt', this)">Текст (.txt)</button>
+                <button class="tab-btn" onclick="switchTab('md', this)">Markdown (.md)</button>
+                <button class="tab-btn" onclick="switchTab('cpp', this)">C++ (.cpp)</button>
+                <button class="tab-btn" onclick="switchTab('raw', this)">Сырой текст</button>
+            </div>
+
+            <textarea id="preview-area" class="output-box" placeholder="Здесь появится распознанный результат..."></textarea>
+
+            <div class="actions">
+                <button onclick="copyCurrent()">Копировать текущий формат</button>
+                <button class="secondary" onclick="downloadCurrent()">Скачать файл</button>
+                <span id="copy-toast" style="color: #22c55e; font-size: 14px; display: none;">Скопировано в буфер обмена!</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'txt';
+        let outputs = {
+            txt: '',
+            md: '',
+            cpp: '',
+            raw: ''
+        };
+
+        // Восстановление глобальных настроек автокопирования
+        const autoCopyToggle = document.getElementById('auto-copy-toggle');
+        const autoCopyFormat = document.getElementById('auto-copy-format');
+        
+        autoCopyToggle.checked = localStorage.getItem('ocr_auto_copy') === 'true';
+        if (localStorage.getItem('ocr_auto_format')) {
+            autoCopyFormat.value = localStorage.getItem('ocr_auto_format');
+        }
+
+        autoCopyToggle.addEventListener('change', () => {
+            localStorage.setItem('ocr_auto_copy', autoCopyToggle.checked);
+        });
+        autoCopyFormat.addEventListener('change', () => {
+            localStorage.setItem('ocr_auto_format', autoCopyFormat.value);
+        });
+
+        // Загрузка файла через input и Ctrl+V
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            if (e.target.files[0]) processImage(e.target.files[0]);
+        });
+
+        window.addEventListener('paste', (e) => {
+            const items = e.clipboardData.items;
+            for (let item of items) {
+                if (item.type.indexOf('image') !== -1) {
+                    processImage(item.getAsFile());
+                }
+            }
+        });
+
+        function formatOutputs(rawText) {
+            const cleaned = rawText.replace(/\n{3,}/g, '\n\n').trim();
+            
+            // Markdown форматирование
+            const mdFormatted = `# Распознанный текст\n\n${cleaned}`;
+            
+            // C++ шаблон с распознанным кодом/текстом
+            const cppFormatted = `#include <iostream>\nusing namespace std;\n\n/*\nРаспознанный фрагмент:\n*/\n${cleaned}`;
+
+            outputs = {
+                txt: cleaned,
+                md: mdFormatted,
+                cpp: cppFormatted,
+                raw: rawText
+            };
+        }
+
+        async function processImage(file) {
+            const status = document.getElementById('ocr-status');
+            const lang = document.getElementById('lang-select').value;
+            status.textContent = '⏳ Идёт распознавание...';
+            status.style.color = '#eab308';
+
+            try {
+                const worker = await Tesseract.createWorker(lang);
+                const ret = await worker.recognize(file);
+                await worker.terminate();
+
+                formatOutputs(ret.data.text);
+                document.getElementById('preview-area').value = outputs[currentTab];
+
+                status.textContent = '✅ Распознавание завершено!';
+                status.style.color = '#22c55e';
+
+                if (autoCopyToggle.checked) {
+                    const targetFormat = autoCopyFormat.value;
+                    await navigator.clipboard.writeText(outputs[targetFormat]);
+                    showToast(`Автоматически скопировано (${targetFormat.toUpperCase()})!`);
+                }
+            } catch (err) {
+                status.textContent = '❌ Ошибка распознавания: ' + err.message;
+                status.style.color = '#ef4444';
+            }
+        }
+
+        function switchTab(tab, btn) {
+            // Сохраняем ручные правки пользователя перед переключением
+            outputs[currentTab] = document.getElementById('preview-area').value;
+            
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('preview-area').value = outputs[tab];
+        }
+
+        async function copyCurrent() {
+            const text = document.getElementById('preview-area').value;
+            if (!text) return;
+            await navigator.clipboard.writeText(text);
+            showToast('Скопировано в буфер обмена!');
+        }
+
+        function downloadCurrent() {
+            const text = document.getElementById('preview-area').value;
+            if (!text) return;
+            const extMap = { txt: 'txt', md: 'md', cpp: 'cpp', raw: 'txt' };
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `recognized_${currentTab}.${extMap[currentTab]}`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('copy-toast');
+            toast.textContent = msg;
+            toast.style.display = 'inline';
+            setTimeout(() => toast.style.display = 'none', 2500);
+        }
+    </script>
+</body>
+</html>
