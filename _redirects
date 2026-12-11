@@ -1,0 +1,5 @@
+# Cloudflare Pages: serve the SPA entry point for every client-side route
+/gen /index.html 200
+/analizator /index.html 200
+/recognizer /index.html 200
+/* /index.html 200
